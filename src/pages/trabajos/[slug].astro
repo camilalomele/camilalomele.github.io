@@ -1,0 +1,417 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Flecha from '../../components/Flecha.astro';
+import Destello from '../../components/Destello.astro';
+import { tipos } from '../../data/sitio';
+import { todosLosProyectos, tintaPara, type Proyecto } from '../../lib/proyectos';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const todos = await todosLosProyectos();
+  return todos.map((p, i) => ({
+    params: { slug: p.id },
+    props: { p, siguiente: todos[(i + 1) % todos.length] },
+  }));
+}
+
+interface Props {
+  p: Proyecto;
+  siguiente: Proyecto;
+}
+const { p, siguiente } = Astro.props;
+const d = p.data;
+const tinta = tintaPara(p);
+const { Content } = await render(p);
+
+// Desafío / Solución aparecen recién cuando escribas el texto en el index.md
+const texto = (p.body ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/^#.*$/gm, '').trim();
+const hayTexto = texto.length > 0;
+
+const [laminaPrincipal, ...otrasLaminas] = d.laminas;
+const destacada = laminaPrincipal ?? d.piezas[0] ?? d.portada;
+const piezas = laminaPrincipal ? d.piezas : d.piezas.slice(1);
+---
+
+<Base titulo={d.nombre} descripcion={d.resumen || `${d.nombre}: proyecto de ${d.tipos.map((t) => tipos[t].largo.toLowerCase()).join(', ')} por Camila Lomele.`}>
+  <article class="caso" style={`--marca:${d.color}; --sobre-marca:${tinta}`}>
+    {
+      d.paginas.length > 0 ? (
+        <>
+          {/* Presentación con las láminas del portfolio, a todo el ancho */}
+          <h1 class="oculto">{d.nombre}</h1>
+          <div class="paginas">
+            {d.paginas.map((pg, i) => (
+              <Image
+                class="pagina"
+                src={pg}
+                alt={`${d.nombre}: lámina ${i + 1} de la presentación`}
+                widths={[800, 1200, 1600, 1920]}
+                sizes="100vw"
+                loading={i === 0 ? 'eager' : 'lazy'}
+              />
+            ))}
+          </div>
+          {d.logos.length > 0 && (
+            <section class="contenedor bloque" aria-labelledby="titulo-logos">
+              <h2 id="titulo-logos" class="bloque__titulo">
+                Variaciones <span class="liviana">de logo</span>
+              </h2>
+              <ul class="logos">
+                {d.logos.map((l, i) => (
+                  <li>
+                    <Image src={l} alt={`${d.nombre}: variante de logo ${i + 1}`} widths={[360, 600, 900]} sizes="(max-width: 700px) 46vw, 30vw" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      ) : (
+    <>
+    <!-- Cabecera en el color de la marca -->
+    <header class="cabecera">
+      <div class="contenedor cabecera__grilla">
+        <a class="volver" href={url('trabajos/')}>
+          <Flecha direccion="izquierda" class="volver__flecha" /> Todos los trabajos
+        </a>
+        <h1 class="display cabecera__titulo">{d.nombre}</h1>
+        <div class="cabecera__datos">
+          <ul class="cabecera__etiquetas">
+            {d.rubro && <li class="etiqueta">{d.rubro}</li>}
+            {d.tipos.map((t) => <li class="etiqueta">{tipos[t].nombre}</li>)}
+            {d.anio && <li class="etiqueta">{d.anio}</li>}
+          </ul>
+          {d.resumen && <p class="cabecera__resumen">{d.resumen}</p>}
+        </div>
+      </div>
+    </header>
+
+    <div class="contenedor">
+      <figure class="principal">
+        <Image src={destacada} alt={`${d.nombre}: presentación del proyecto`} widths={[640, 1080, 1600, 2000]} sizes="(max-width: 1440px) 94vw, 1360px" loading="eager" />
+      </figure>
+
+      {
+        (hayTexto || d.entregables.length > 0) && (
+          <section class="relato" aria-label="Sobre el proyecto">
+            {hayTexto && (
+              <div class="relato__texto">
+                <Content />
+              </div>
+            )}
+            {d.entregables.length > 0 && (
+              <aside class="entregables">
+                <h2>Entregables</h2>
+                <ul>
+                  {d.entregables.map((e) => (
+                    <li>{e}</li>
+                  ))}
+                </ul>
+              </aside>
+            )}
+          </section>
+        )
+      }
+
+      {
+        d.logos.length > 0 && (
+          <section class="bloque" aria-labelledby="titulo-logos">
+            <h2 id="titulo-logos" class="bloque__titulo">
+              Logo <span class="liviana">y variables</span>
+            </h2>
+            <ul class="logos">
+              {d.logos.map((l, i) => (
+                <li>
+                  <Image src={l} alt={`${d.nombre}: variante de logo ${i + 1}`} widths={[360, 600, 900]} sizes="(max-width: 700px) 46vw, 30vw" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        (piezas.length > 0 || otrasLaminas.length > 0) && (
+          <section class="bloque" aria-labelledby="titulo-piezas">
+            <h2 id="titulo-piezas" class="bloque__titulo">
+              Piezas <span class="liviana">y aplicaciones</span>
+            </h2>
+            <ul class="piezas">
+              {otrasLaminas.map((l) => (
+                <li class="pieza pieza--ancha">
+                  <Image src={l} alt={`${d.nombre}: lámina del proyecto`} widths={[640, 1080, 1600]} sizes="94vw" />
+                </li>
+              ))}
+              {piezas.map((pz, i) => (
+                <li class="pieza">
+                  <Image src={pz} alt={`${d.nombre}: pieza ${i + 1}`} widths={[400, 700, 1000]} sizes="(max-width: 700px) 94vw, 46vw" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+    </>
+      )
+    }
+
+    <!-- Siguiente proyecto -->
+    <nav class="siguiente" aria-label="Siguiente proyecto" style={`--marca-sig:${siguiente.data.color}; --sobre-sig:${tintaPara(siguiente)}`}>
+      <a class="contenedor siguiente__link" href={url(`trabajos/${siguiente.id}/`)}>
+        <span class="siguiente__rotulo">Siguiente proyecto</span>
+        <span class="display siguiente__nombre">
+          {siguiente.data.nombre}
+          <Flecha direccion="derecha" class="siguiente__flecha" />
+        </span>
+        <Destello class="siguiente__destello" semilla={5} />
+      </a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  /* Láminas de presentación */
+  .paginas :global(.pagina) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Cabecera */
+  .cabecera {
+    position: relative;
+    padding-top: clamp(7.5rem, 12vw, 10rem);
+    padding-bottom: clamp(9rem, 16vw, 14rem);
+    background: var(--marca);
+    color: var(--sobre-marca);
+  }
+  .cabecera__grilla {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--s3) var(--s5);
+    align-items: end;
+  }
+  .volver {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-self: start;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+  }
+  .volver :global(.volver__flecha) {
+    width: 1.1rem;
+    transition: translate 220ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .volver:hover :global(.volver__flecha) {
+      translate: -4px 0;
+    }
+  }
+  .cabecera__titulo {
+    font-size: clamp(3.4rem, 10vw, 9.5rem);
+    overflow-wrap: anywhere;
+  }
+  .cabecera__datos {
+    display: grid;
+    gap: var(--s3);
+    padding-bottom: 0.6rem;
+  }
+  .cabecera__etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cabecera__etiquetas .etiqueta {
+    font-size: 0.85rem;
+  }
+  .cabecera__resumen {
+    max-width: 48ch;
+    font-size: 1.1rem;
+    line-height: 1.55;
+  }
+
+  /* Imagen principal: se monta sobre el borde de la cabecera */
+  .principal {
+    margin: calc(clamp(9rem, 16vw, 14rem) * -0.72) 0 0;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--crema-2);
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.45);
+  }
+  .principal :global(img) {
+    width: 100%;
+  }
+
+  /* Desafío / Solución / Entregables */
+  .relato {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: var(--s5);
+    padding-top: var(--s6);
+  }
+  .relato__texto {
+    display: grid;
+    gap: 1rem;
+    max-width: 62ch;
+    font-size: 1.1rem;
+    line-height: 1.65;
+  }
+  .relato__texto :global(h2) {
+    margin-top: var(--s3);
+    font-size: clamp(2rem, 3.4vw, 2.8rem);
+    line-height: 1;
+  }
+  .relato__texto :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .relato__texto :global(p) {
+    margin: 0;
+  }
+  .entregables {
+    align-self: start;
+    padding: var(--s3);
+    border-radius: 16px;
+    background: var(--crema-2);
+  }
+  .entregables h2 {
+    margin-bottom: 0.8rem;
+    font-size: 1.8rem;
+    line-height: 1;
+  }
+  .entregables ul {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entregables li::before {
+    content: '·';
+    margin-right: 0.5em;
+    font-weight: 700;
+  }
+
+  /* Bloques de imágenes */
+  .bloque {
+    padding-top: var(--s6);
+  }
+  .bloque__titulo {
+    margin-bottom: var(--s4);
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    line-height: 1;
+    text-align: center;
+  }
+  .logos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.75rem, 1.5vw, 1.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .logos li {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--marca);
+  }
+  .logos :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .piezas {
+    columns: 2;
+    column-gap: clamp(0.75rem, 1.5vw, 1.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pieza {
+    break-inside: avoid;
+    margin-bottom: clamp(0.75rem, 1.5vw, 1.25rem);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--crema-2);
+  }
+  .pieza--ancha {
+    column-span: all;
+  }
+  .pieza :global(img) {
+    width: 100%;
+  }
+
+  /* Siguiente proyecto */
+  .siguiente {
+    margin-top: var(--s6);
+    background: var(--marca-sig);
+    color: var(--sobre-sig);
+  }
+  .siguiente__link {
+    position: relative;
+    display: grid;
+    gap: 0.8rem;
+    padding-block: clamp(4rem, 9vw, 7rem);
+    text-decoration: none;
+  }
+  .siguiente__rotulo {
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: 0.12em;
+  }
+  .siguiente__nombre {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    font-size: clamp(3rem, 9vw, 8rem);
+    overflow-wrap: anywhere;
+  }
+  .siguiente__nombre :global(.siguiente__flecha) {
+    flex: none;
+    width: 0.6em;
+    transition: translate 300ms var(--ease-out);
+  }
+  .siguiente__link :global(.siguiente__destello) {
+    position: absolute;
+    top: 50%;
+    right: var(--margen);
+    width: clamp(4rem, 9vw, 8rem);
+    translate: 0 -50%;
+    transition: rotate 700ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .siguiente__link:hover :global(.siguiente__flecha) {
+      translate: 0.15em 0;
+    }
+    .siguiente__link:hover :global(.siguiente__destello) {
+      rotate: 90deg;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .cabecera__grilla,
+    .relato {
+      grid-template-columns: 1fr;
+    }
+    .logos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .siguiente__link :global(.siguiente__destello) {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .piezas {
+      columns: 1;
+    }
+  }
+</style>

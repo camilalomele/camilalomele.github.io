@@ -1,0 +1,47 @@
+---
+// Home: sigue el orden de "Estilo - Portfolio actual"
+// Portada · Sobre mí · Contenidos · 01 Branding · 02 Social Media · 03 Edición de videos · Contacto (pie)
+import Base from '../layouts/Base.astro';
+import Portada from '../components/Portada.astro';
+import SobreMi from '../components/SobreMi.astro';
+import Divisor from '../components/Divisor.astro';
+import Contenidos from '../components/Contenidos.astro';
+import Videos from '../components/Videos.astro';
+import GrillaMarcas from '../components/GrillaMarcas.astro';
+import LaminasRrss from '../components/LaminasRrss.astro';
+import { todosLosProyectos, deSeccion, SECCIONES } from '../lib/proyectos';
+
+const todos = await todosLosProyectos();
+// Todas las marcas con branding (también las que además tienen redes)
+const branding = todos.filter((p) => p.data.tipos.includes('branding'));
+const rrss = deSeccion(todos, 'rrss');
+// Lo que incluye cada sección (se muestra en Contenidos)
+const grupos = [
+  { ...SECCIONES[0], items: ['Identidad visual y sistemas de marca', 'Tipografía y paleta cromática', 'Manuales y aplicaciones'] },
+  { ...SECCIONES[1], items: ['Posteos y carruseles', 'Stories estáticas y animadas', 'Calendario de contenido', 'Imágenes generadas con IA'] },
+  { ...SECCIONES[2], items: ['Reels y formato vertical', 'Motion graphics y títulos animados', 'Videos generados con IA'] },
+];
+---
+
+<Base inicioOscuro>
+  <!-- Lámina 2: portada -->
+  <Portada />
+
+  <!-- Lámina 3: sobre mí -->
+  <SobreMi />
+
+  <!-- Contenidos -->
+  <Contenidos grupos={grupos} />
+
+  <!-- 01 Branding -->
+  <Divisor id="branding" numero="01" titulo="Branding" />
+  <GrillaMarcas proyectos={branding} />
+
+  <!-- 02 Social Media -->
+  <Divisor id="rrss" numero="02" titulo="Social Media" />
+  <LaminasRrss proyectos={rrss} />
+
+  <!-- 03 Edición de videos -->
+  <Divisor id="video" numero="03" titulo="Videos" />
+  <Videos />
+</Base>

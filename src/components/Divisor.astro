@@ -1,0 +1,37 @@
+---
+// Separador de sección: la lámina de título diseñada por Camila, a todo el ancho de la pantalla.
+// Las imágenes están en src/assets/divisores/ (copia en Contenido/divisores/).
+import { Image } from 'astro:assets';
+import branding from '../assets/divisores/branding.jpg';
+import rrss from '../assets/divisores/rrss.jpg';
+import video from '../assets/divisores/video.jpg';
+
+const laminas = { branding, rrss, video };
+
+interface Props {
+  id: keyof typeof laminas;
+  numero: string;
+  titulo: string;
+}
+const { id, numero, titulo } = Astro.props;
+---
+
+<section id={id} class="divisor oscuro" aria-labelledby={`titulo-${id}`}>
+  <h2 id={`titulo-${id}`} class="oculto">{numero} {titulo}</h2>
+  <Image class="divisor__lamina" src={laminas[id]} alt="" widths={[750, 1200, 1600, 1920]} sizes="100vw" />
+</section>
+
+<style>
+  .divisor {
+    scroll-margin-top: 0;
+  }
+  /* La lámina ya trae su textura: sin el grano extra de las secciones negras */
+  .divisor::after {
+    display: none;
+  }
+  .divisor :global(.divisor__lamina) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>

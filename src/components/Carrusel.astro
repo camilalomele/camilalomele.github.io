@@ -1,0 +1,283 @@
+---
+// Fila de trabajos que se desliza en horizontal (con flechas y barra de avance).
+import { Image } from 'astro:assets';
+import Flecha from './Flecha.astro';
+import { tipos } from '../data/sitio';
+import { url } from '../lib/url';
+import { tapa, type Proyecto } from '../lib/proyectos';
+
+interface Video {
+  archivo: string;
+  portada: string;
+  marca: string;
+  rubro: string;
+}
+interface Props {
+  proyectos?: Proyecto[];
+  /** Videos verticales que se reproducen en la misma tarjeta */
+  videos?: Video[];
+  etiqueta: string;
+  /** 'logo': portada con el logo · 'pieza': diseño de redes · 'lamina': lámina del caso (más ancha) */
+  imagen?: 'logo' | 'pieza' | 'lamina';
+  carga?: 'eager' | 'lazy';
+}
+const { proyectos = [], videos = [], etiqueta, imagen = 'logo', carga = 'lazy' } = Astro.props;
+const fotoDe = (p: Proyecto) =>
+  imagen === 'lamina' ? (p.data.laminas[0] ?? tapa(p)) : imagen === 'pieza' ? (p.data.piezas[0] ?? p.data.laminas[0] ?? tapa(p)) : tapa(p);
+---
+
+<div class:list={['carrusel', `carrusel--${imagen}`]} data-carrusel>
+  <ul class="carrusel__pista" aria-label={etiqueta} tabindex="0" data-pista>
+    {
+      proyectos.map((p) => (
+        <li class="item" data-tipos={p.data.tipos.join(' ')} style={`--marca:${p.data.color}`}>
+          <a class="item__link" href={url(`trabajos/${p.id}/`)}>
+            <Image
+              src={fotoDe(p)}
+              alt=""
+              widths={[360, 560, 800]}
+              sizes={imagen === 'lamina' ? '(max-width: 700px) 86vw, 46vw' : '(max-width: 700px) 72vw, 26vw'}
+              loading={carga}
+            />
+            <span class="item__info">
+              <span class="item__nombre">{p.data.nombre}</span>
+              <span class="item__tipos">{p.data.rubro || p.data.tipos.map((t) => tipos[t].nombre).join(' · ')}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+    {
+      videos.map((v) => (
+        <li class="item item--video">
+          <div class="item__link">
+            <video src={url(v.archivo)} poster={url(v.portada)} controls preload="none" playsinline />
+            <span class="item__info">
+              <span class="item__nombre">{v.marca}</span>
+              <span class="item__tipos">{v.rubro}</span>
+            </span>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+
+  <button class="carrusel__boton carrusel__boton--prev" type="button" aria-label="Anteriores" data-prev>
+    <Flecha direccion="izquierda" />
+  </button>
+  <button class="carrusel__boton carrusel__boton--next" type="button" aria-label="Siguientes" data-next>
+    <Flecha />
+  </button>
+  <div class="carrusel__avance" aria-hidden="true"><span data-avance></span></div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carrusel]').forEach((c) => {
+    const pista = c.querySelector<HTMLElement>('[data-pista]')!;
+    const prev = c.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = c.querySelector<HTMLButtonElement>('[data-next]')!;
+    const barra = c.querySelector<HTMLElement>('[data-avance]')!;
+    const paso = () => (pista.querySelector('.item:not([hidden])') as HTMLElement | null)?.offsetWidth ?? 300;
+
+    const actualizar = () => {
+      const max = pista.scrollWidth - pista.clientWidth;
+      const visible = max > 4;
+      c.classList.toggle('carrusel--quieto', !visible);
+      prev.disabled = pista.scrollLeft < 4;
+      next.disabled = pista.scrollLeft > max - 4;
+      const parte = pista.clientWidth / pista.scrollWidth;
+      barra.style.width = `${Math.max(parte, 0.08) * 100}%`;
+      barra.style.translate = `${max > 0 ? (pista.scrollLeft / max) * (1 / parte - 1) * 100 : 0}% 0`;
+    };
+    prev.addEventListener('click', () => pista.scrollBy({ left: -paso() * 2, behavior: 'smooth' }));
+    next.addEventListener('click', () => pista.scrollBy({ left: paso() * 2, behavior: 'smooth' }));
+    pista.addEventListener('scroll', actualizar, { passive: true });
+    new ResizeObserver(actualizar).observe(pista);
+    c.addEventListener('carrusel:filtrado', actualizar);
+    // Un solo video a la vez; el nombre se oculta mientras se reproduce
+    c.querySelectorAll<HTMLVideoElement>('video').forEach((v) => {
+      v.addEventListener('play', () => {
+        document.querySelectorAll<HTMLVideoElement>('video').forEach((o) => o !== v && o.pause());
+        v.closest('.item')!.classList.add('reproduciendo');
+      });
+      v.addEventListener('pause', () => v.closest('.item')!.classList.remove('reproduciendo'));
+    });
+    actualizar();
+  });
+</script>
+
+<style>
+  .carrusel {
+    --alto-boton: 3rem;
+    position: relative;
+  }
+  .carrusel__pista {
+    display: flex;
+    gap: clamp(0.75rem, 1.4vw, 1.25rem);
+    margin: 0;
+    padding: 0 var(--margen) 0.25rem;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--margen);
+    scrollbar-width: none;
+  }
+  .carrusel__pista::-webkit-scrollbar {
+    display: none;
+  }
+  .carrusel__pista:focus-visible {
+    outline-offset: -2px;
+  }
+  .item {
+    flex: none;
+    width: clamp(220px, 24vw, 340px);
+    scroll-snap-align: start;
+  }
+  .carrusel--lamina .item {
+    width: clamp(280px, 44vw, 640px);
+  }
+  .item[hidden] {
+    display: none;
+  }
+  .item__link {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--marca);
+    color: var(--crema);
+    text-decoration: none;
+    isolation: isolate;
+  }
+  .carrusel--lamina .item__link {
+    aspect-ratio: 16 / 10;
+  }
+  .item__link video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--negro);
+  }
+  /* En los videos el nombre no tapa los controles y se oculta al reproducir */
+  .item--video .item__info,
+  .item--video .item__link::after {
+    pointer-events: none;
+    top: 0.9rem;
+    bottom: auto;
+  }
+  .item--video .item__link::after {
+    inset: 0 0 55%;
+    background: linear-gradient(to bottom, rgb(13 12 11 / 0.6), transparent);
+  }
+  .item--video .item__info,
+  .item--video .item__link::after {
+    transition: opacity 300ms var(--ease-out);
+  }
+  .item--video.reproduciendo .item__info,
+  .item--video.reproduciendo .item__link::after {
+    opacity: 0;
+  }
+  .item__link :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 900ms var(--ease-out);
+  }
+  /* Sombra para que el nombre se lea sobre cualquier foto */
+  .item__link::after {
+    content: '';
+    position: absolute;
+    inset: 45% 0 0;
+    z-index: 0;
+    background: linear-gradient(to top, rgb(13 12 11 / 0.72), transparent);
+    transition: opacity 400ms var(--ease-out);
+  }
+  .item__info {
+    position: absolute;
+    left: 0.9rem;
+    right: 0.9rem;
+    bottom: 0.9rem;
+    z-index: 1;
+    display: grid;
+    gap: 0.15rem;
+  }
+  .item__nombre {
+    font-family: var(--titulos);
+    font-size: clamp(1.35rem, 1.9vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .item__tipos {
+    justify-self: start;
+    font-size: 0.8rem;
+    opacity: 0.85;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .item__link:hover :global(img) {
+      transform: scale(1.05);
+    }
+  }
+
+  .carrusel__boton {
+    position: absolute;
+    top: calc(50% - 0.75rem);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: var(--alto-boton);
+    height: var(--alto-boton);
+    border: 0;
+    border-radius: 50%;
+    background: var(--crema);
+    color: var(--tinta);
+    box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.5);
+    cursor: pointer;
+    translate: 0 -50%;
+    transition: opacity 200ms var(--ease-out), scale 160ms var(--ease-out);
+  }
+  .carrusel__boton :global(.flecha) {
+    width: 1.2rem;
+  }
+  .carrusel__boton:active {
+    scale: 0.94;
+  }
+  .carrusel__boton:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .carrusel__boton--prev {
+    left: calc(var(--margen) - var(--alto-boton) / 2);
+  }
+  .carrusel__boton--next {
+    right: calc(var(--margen) - var(--alto-boton) / 2);
+  }
+  .carrusel--quieto .carrusel__boton,
+  .carrusel--quieto .carrusel__avance {
+    display: none;
+  }
+
+  .carrusel__avance {
+    position: relative;
+    height: 3px;
+    margin: 1.1rem var(--margen) 0;
+    border-radius: 3px;
+    background: var(--linea);
+    overflow: hidden;
+  }
+  .carrusel__avance span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 3px;
+    background: currentColor;
+    transition: translate 120ms linear;
+  }
+
+  @media (hover: none) {
+    .carrusel__boton {
+      display: none;
+    }
+  }
+</style>

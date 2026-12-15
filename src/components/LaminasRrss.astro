@@ -1,0 +1,65 @@
+---
+// Social Media: cada lámina ocupa la pantalla, borde a borde, y lleva al Instagram de la marca.
+import { Image } from 'astro:assets';
+import type { Proyecto } from '../lib/proyectos';
+import { url } from '../lib/url';
+
+interface Props {
+  proyectos: Proyecto[];
+}
+const { proyectos } = Astro.props;
+---
+
+<section class="laminas" aria-label="Proyectos de diseño de redes sociales">
+  {
+    proyectos.map((p) => (
+      <article class="lamina" data-aparece>
+        <a
+          class="lamina__imagen"
+          href={p.data.cuenta ? `https://www.instagram.com/${p.data.cuenta.replace('@', '')}/` : url(`trabajos/${p.id}/`)}
+          target={p.data.cuenta ? '_blank' : undefined}
+          rel={p.data.cuenta ? 'noopener' : undefined}
+          aria-label={p.data.cuenta ? `Ver ${p.data.cuenta} en Instagram` : `Ver ${p.data.nombre}`}
+        >
+          <Image src={p.data.laminas[0] ?? p.data.portada} alt={`${p.data.nombre}: diseño de redes sociales`} widths={[800, 1200, 1600, 2000]} sizes="100vw" />
+        </a>
+      </article>
+    ))
+  }
+</section>
+
+<style>
+  .laminas {
+    display: grid;
+  }
+  .lamina {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    background: var(--crema);
+  }
+  .lamina + .lamina {
+    border-top: 1px solid var(--linea);
+  }
+  .lamina__imagen {
+    display: block;
+    width: min(100vw, calc(100svh * 16 / 9));
+    overflow: hidden;
+  }
+  .lamina__imagen :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform 900ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lamina__imagen:hover :global(img) {
+      transform: scale(1.01);
+    }
+  }
+  @media (max-width: 760px) {
+    .lamina {
+      min-height: 0;
+    }
+  }
+</style>

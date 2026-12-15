@@ -1,0 +1,132 @@
+---
+// Todas las marcas de branding en una grilla que se recorre bajando.
+// La portada de cada tarjeta es el logo; si una marca todavía no tiene logo cargado, se muestra su nombre.
+import { Image } from 'astro:assets';
+import type { Proyecto } from '../lib/proyectos';
+import { tintaPara } from '../lib/proyectos';
+import { url } from '../lib/url';
+
+interface Props {
+  proyectos: Proyecto[];
+}
+const { proyectos } = Astro.props;
+---
+
+<div class="marcas">
+  <p class="marcas__cuenta">{proyectos.length} marcas · Tocá una para ver el proyecto completo</p>
+  <ul class="grilla">
+    {
+      proyectos.map((p, i) => (
+        <li data-aparece style={`--retraso:${(i % 4) * 70}ms`}>
+          <a class="tarjeta" href={url(`trabajos/${p.id}/`)} style={`--marca:${p.data.color}; --sobre-marca:${tintaPara(p)}`}>
+            <span class="tarjeta__logo">
+              {p.data.logos.length > 0 ? (
+                <Image src={p.data.portada} alt={`Logo de ${p.data.nombre}`} widths={[360, 560, 760]} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 31vw, 23vw" />
+              ) : (
+                <span class="tarjeta__nombre-logo">{p.data.nombre}</span>
+              )}
+            </span>
+            <span class="tarjeta__nombre">{p.data.nombre}</span>
+            {p.data.rubro && <span class="tarjeta__rubro">{p.data.rubro}</span>}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .marcas {
+    padding: var(--s5) var(--margen) var(--s6);
+  }
+  .marcas__cuenta {
+    margin-bottom: var(--s4);
+    font-size: 0.95rem;
+    color: var(--tinta-suave);
+  }
+  .grilla {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(2rem, 3.5vw, 3.25rem) clamp(1rem, 2vw, 1.75rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tarjeta {
+    display: grid;
+    text-decoration: none;
+  }
+  .tarjeta__logo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: clamp(16px, 1.8vw, 26px);
+    overflow: hidden;
+    background: var(--marca);
+    color: var(--sobre-marca);
+    box-shadow:
+      0 0 0 1px rgb(20 18 16 / 0.07),
+      0 14px 30px -18px rgb(20 18 16 / 0.35);
+    transition:
+      transform 450ms var(--ease-out),
+      box-shadow 450ms ease-out;
+  }
+  .tarjeta__logo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 700ms var(--ease-out);
+  }
+  .tarjeta__nombre-logo {
+    padding: 1rem;
+    text-align: center;
+    font-family: var(--titulos);
+    font-size: clamp(1.8rem, 3vw, 2.8rem);
+    font-weight: 700;
+    line-height: 0.95;
+  }
+  .tarjeta__nombre {
+    margin-top: 0.9rem;
+    font-family: var(--titulos);
+    font-size: clamp(1.35rem, 1.7vw, 1.7rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .tarjeta__rubro {
+    margin-top: 0.25rem;
+    font-size: 0.88rem;
+    color: var(--tinta-suave);
+  }
+  .tarjeta:active .tarjeta__logo {
+    transform: scale(0.98);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tarjeta:hover .tarjeta__logo {
+      transform: translateY(-6px);
+      box-shadow:
+        0 0 0 1px rgb(20 18 16 / 0.07),
+        0 26px 44px -20px rgb(20 18 16 / 0.45);
+    }
+    .tarjeta:hover .tarjeta__logo :global(img) {
+      transform: scale(1.04);
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .grilla {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 700px) {
+    .grilla {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tarjeta__logo,
+    .tarjeta__logo :global(img) {
+      transition: none;
+    }
+  }
+</style>

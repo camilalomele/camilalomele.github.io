@@ -1,0 +1,600 @@
+---
+import '../styles/global.css';
+import { sitio } from '../data/sitio';
+import { url } from '../lib/url';
+import Destello from '../components/Destello.astro';
+import Flecha from '../components/Flecha.astro';
+
+interface Props {
+  titulo?: string;
+  descripcion?: string;
+  /** La página arranca con un bloque negro debajo del menú */
+  inicioOscuro?: boolean;
+}
+const { titulo, descripcion = sitio.descripcion, inicioOscuro = false } = Astro.props;
+const tituloCompleto = titulo ? `${titulo} — ${sitio.titulo}` : sitio.titulo;
+const ruta = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
+
+const links = [
+  { href: url('#sobre-mi'), texto: 'Sobre mí', activo: ruta.startsWith('/sobre-mi') },
+  { href: url('trabajos/'), texto: 'Trabajos', activo: ruta.startsWith('/trabajos') },
+];
+const disciplinas = ['Branding', 'Identidades corporativas', 'Social media', 'Paid media', 'Contenido'];
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0d0c0b" />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+
+    <header class:list={['menu', { 'menu--oscuro': inicioOscuro }]} data-menu>
+      <a class="menu__marca" href={url('')} aria-label="Inicio — Camila Lomele">
+        <Destello class="menu__destello" semilla={3} />
+        <span>Camila Lomele</span>
+      </a>
+      <nav aria-label="Principal">
+        <button class="menu__abrir" type="button" aria-expanded="false" aria-controls="menu-links" data-menu-boton>
+          <span class="oculto">Abrir menú</span>
+          <span aria-hidden="true"></span><span aria-hidden="true"></span>
+        </button>
+        <ul id="menu-links" class="menu__links">
+          {
+            links.map((l) => (
+              <li>
+                <a href={l.href} aria-current={l.activo ? 'page' : undefined}>
+                  {l.texto}
+                </a>
+              </li>
+            ))
+          }
+          <li class="menu__cta">
+            <a href="#contacto">Contacto <Flecha /></a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    <footer id="contacto" class="contacto oscuro">
+      <div class="contenedor contacto__grilla">
+        <div class="contacto__llamado" data-aparece>
+          <h2 class="display contacto__titulo">
+            ¿Tenés un proyecto en mente?
+          </h2>
+          <p class="contacto__texto">Diseño con propósito y criterio. ¡Escribime y empecemos a trabajar!</p>
+        </div>
+
+        <div class="contacto__datos" data-aparece style="--retraso:120ms">
+          <a class="contacto__mail" href={`mailto:${sitio.email}`}>
+            <span>{sitio.email}</span>
+            <Flecha direccion="diagonal" />
+          </a>
+          <div class="contacto__acciones">
+            <a class="contacto__wa" href={sitio.telefono.whatsapp} target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.1z" fill="currentColor" /></svg>
+              WhatsApp · {sitio.telefono.texto}
+            </a>
+            <button class="contacto__copiar" type="button" data-copiar={sitio.email}>
+              <span data-copiar-texto>Copiar mail</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cinta" aria-hidden="true">
+        <div class="cinta__pista">
+          {
+            [0, 1].map(() => (
+              <ul>
+                {disciplinas.map((d) => (
+                  <li>
+                    {d}
+                    <Destello semilla={9} />
+                  </li>
+                ))}
+              </ul>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="contenedor pie">
+        <div class="pie__col">
+          <p class="pie__rotulo">Navegación</p>
+          <ul>
+            <li><a href={url('#sobre-mi')}>Sobre mí</a></li>
+            <li><a href={url('trabajos/')}>Trabajos</a></li>
+            <li><a href="#contacto">Contacto</a></li>
+          </ul>
+        </div>
+        <div class="pie__marca">
+          <p class="display">Camila Lomele<Destello class="pie__destello" semilla={31} /></p>
+          <p>{sitio.rol} · {sitio.ubicacion}</p>
+        </div>
+        <div class="pie__col pie__col--der">
+          <p class="pie__rotulo">Redes</p>
+          <ul>
+            <li><a href={sitio.instagram.url} target="_blank" rel="noopener">Instagram</a></li>
+            <li><a href={sitio.behance.url} target="_blank" rel="noopener">Behance</a></li>
+            <li><a href={sitio.telefono.whatsapp} target="_blank" rel="noopener">WhatsApp</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="contenedor pie__legal">
+        <span>© {new Date().getFullYear()} {sitio.titulo}</span>
+        <a href={`mailto:${sitio.email}`}>{sitio.email}</a>
+      </p>
+    </footer>
+
+    <script>
+      // Menú: oscuro mientras está sobre el bloque negro inicial
+      const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+      const inicio = document.querySelector('[data-inicio-oscuro]');
+      if (inicio && menu.classList.contains('menu--oscuro')) {
+        new IntersectionObserver(([e]) => menu.classList.toggle('menu--oscuro', e.isIntersecting), {
+          rootMargin: '-80px 0px -100% 0px',
+        }).observe(inicio);
+      }
+
+      // Menú mobile
+      const boton = document.querySelector<HTMLButtonElement>('[data-menu-boton]')!;
+      const cerrar = () => {
+        menu.classList.remove('menu--abierto');
+        boton.setAttribute('aria-expanded', 'false');
+      };
+      boton.addEventListener('click', () => {
+        const abierto = menu.classList.toggle('menu--abierto');
+        boton.setAttribute('aria-expanded', String(abierto));
+      });
+      menu.querySelectorAll('.menu__links a').forEach((a) => a.addEventListener('click', cerrar));
+      addEventListener('keydown', (e) => e.key === 'Escape' && cerrar());
+
+      // Copiar mail
+      document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const t = b.querySelector('[data-copiar-texto]')!;
+          try {
+            await navigator.clipboard.writeText(b.dataset.copiar!);
+            t.textContent = '¡Copiado!';
+          } catch {
+            t.textContent = 'No se pudo copiar';
+          }
+          setTimeout(() => (t.textContent = 'Copiar mail'), 1800);
+        }),
+      );
+
+      // Apariciones al hacer scroll
+      const io = new IntersectionObserver(
+        (es) =>
+          es.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('visible');
+              io.unobserve(e.target);
+            }
+          }),
+        { rootMargin: '0px 0px -8% 0px' },
+      );
+      document.querySelectorAll('[data-aparece]').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>
+
+<style>
+  .saltar {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 200;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: var(--tinta);
+    color: var(--crema);
+    font-weight: 700;
+    transform: translateY(-200%);
+  }
+  .saltar:focus {
+    transform: none;
+  }
+
+  /* Menú: barra flotante en píldora */
+  .menu {
+    --fg: var(--tinta);
+    --bg: rgb(254 252 239 / 0.82);
+    --borde: rgb(20 18 16 / 0.1);
+    position: fixed;
+    top: 0.9rem;
+    left: 50%;
+    z-index: 50;
+    width: min(calc(100% - 2 * var(--margen)), 1100px);
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+    border-radius: 999px;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--borde), 0 10px 30px -18px rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(14px) saturate(1.2);
+    color: var(--fg);
+    transition: background-color 300ms var(--ease-out), color 300ms var(--ease-out);
+  }
+  .menu--oscuro {
+    --fg: var(--crema);
+    --bg: rgb(13 12 11 / 0.6);
+    --borde: rgb(254 252 239 / 0.14);
+  }
+
+  .menu__marca {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--titulos);
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .menu__marca :global(.menu__destello) {
+    width: 1.5rem;
+    transition: rotate 600ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .menu__marca:hover :global(.menu__destello) {
+      rotate: 90deg;
+    }
+  }
+
+  .menu__links {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .menu__links a {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    font-family: var(--fuente);
+    font-weight: 500;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  .menu__links a[aria-current='page'] {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .menu__cta a {
+    margin-left: 0.35rem;
+    background: var(--fg);
+    color: var(--negro);
+    font-weight: 600;
+  }
+  .menu:not(.menu--oscuro) .menu__cta a {
+    color: var(--crema);
+  }
+  .menu__cta :global(.flecha) {
+    width: 1rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .menu__links li:not(.menu__cta) a:hover {
+      background: rgb(127 127 127 / 0.16);
+    }
+  }
+
+  .menu__abrir {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .menu {
+      padding-left: 1rem;
+    }
+    .menu__abrir {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-content: center;
+      gap: 6px;
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--fg);
+      cursor: pointer;
+    }
+    .menu__abrir span[aria-hidden] {
+      display: block;
+      width: 18px;
+      height: 2px;
+      background: var(--crema);
+      transition: transform 240ms var(--ease-out);
+    }
+    .menu--oscuro .menu__abrir span[aria-hidden] {
+      background: var(--negro);
+    }
+    .menu--abierto .menu__abrir span:nth-of-type(2) {
+      transform: translateY(4px) rotate(45deg);
+    }
+    .menu--abierto .menu__abrir span:nth-of-type(3) {
+      transform: translateY(-4px) rotate(-45deg);
+    }
+    .menu__links {
+      position: fixed;
+      top: calc(100% + 0.5rem);
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+      padding: 0.75rem;
+      border-radius: 28px;
+      background: var(--negro);
+      box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.6);
+      opacity: 0;
+      visibility: hidden;
+      translate: 0 -8px;
+      transition: opacity 220ms var(--ease-out), translate 220ms var(--ease-out), visibility 220ms;
+    }
+    .menu--abierto .menu__links {
+      opacity: 1;
+      visibility: visible;
+      translate: 0 0;
+    }
+    .menu__links a {
+      justify-content: space-between;
+      padding: 1rem 1.2rem;
+      color: var(--crema);
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .menu__cta a {
+      margin: 0.25rem 0 0;
+      background: var(--crema);
+      color: var(--negro) !important;
+    }
+  }
+
+  /* Contacto */
+  .contacto {
+    overflow: hidden;
+    padding-top: var(--s6);
+  }
+  .contacto__grilla {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: var(--s5);
+    align-items: end;
+  }
+  .contacto__titulo {
+    font-size: clamp(2.6rem, 6vw, 5.2rem);
+  }
+  .contacto__texto {
+    max-width: 36ch;
+    margin-top: var(--s3);
+    font-size: 1.15rem;
+    color: rgb(254 252 239 / 0.78);
+  }
+  .contacto__mail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1.5px solid var(--crema);
+    font-family: var(--fuente);
+    font-size: clamp(1.15rem, 2.2vw, 1.8rem);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .contacto__mail :global(.flecha) {
+    flex: none;
+    width: 1.4em;
+    transition: transform 240ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .contacto__mail:hover :global(.flecha) {
+      transform: translate(3px, -3px);
+    }
+  }
+  .contacto__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1.1rem;
+  }
+  .contacto__wa {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 1.15rem;
+    border-radius: 999px;
+    background: var(--crema);
+    color: var(--negro);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+    transition: transform 180ms var(--ease-out);
+  }
+  .contacto__wa svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .contacto__wa:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .contacto__wa:hover {
+      transform: translateY(-2px);
+    }
+  }
+  .contacto__copiar {
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: rgb(254 252 239 / 0.78);
+    font: inherit;
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+
+  /* Cinta de disciplinas */
+  .cinta {
+    margin-top: var(--s6);
+    padding-block: 1.1rem;
+    border-block: 1px solid var(--linea-clara);
+    overflow: hidden;
+  }
+  .cinta__pista {
+    display: flex;
+    width: max-content;
+    animation: cinta 40s linear infinite;
+  }
+  .cinta ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cinta li {
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+    padding-right: 1.6rem;
+    font-family: var(--titulos);
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .cinta li :global(.destello) {
+    width: 1.2rem;
+  }
+  @keyframes cinta {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* Pie en tres columnas */
+  .pie {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--s4);
+    padding-block: var(--s5);
+  }
+  .pie__rotulo {
+    margin-bottom: 0.6rem;
+    font-family: var(--titulos);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: rgb(254 252 239 / 0.6);
+  }
+  .pie__col ul {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pie__col a {
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pie__col a:hover {
+      text-decoration: underline;
+    }
+  }
+  .pie__col--der {
+    justify-self: end;
+    text-align: right;
+  }
+  .pie__marca {
+    text-align: center;
+  }
+  .pie__marca .display {
+    position: relative;
+    display: inline-block;
+    font-size: clamp(2.6rem, 6.5vw, 5.5rem);
+    letter-spacing: 0.01em;
+  }
+  .pie__marca :global(.pie__destello) {
+    position: absolute;
+    top: -0.15em;
+    right: -0.55em;
+    width: 0.5em;
+    animation: girar 30s linear infinite;
+  }
+  .pie__marca p:last-child {
+    margin-top: 0.4rem;
+    color: rgb(254 252 239 / 0.7);
+  }
+  .pie__legal {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--linea-clara);
+    font-size: 0.85rem;
+    color: rgb(254 252 239 / 0.7);
+  }
+  .pie__legal a {
+    text-decoration: none;
+  }
+
+  @keyframes girar {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .contacto__grilla {
+      grid-template-columns: 1fr;
+    }
+    .pie {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    .pie__marca {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .pie__legal {
+      flex-direction: column;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cinta__pista {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,190 @@
+---
+// Portada: la tapa del portfolio (lámina 2). Solo se anima el título "PORTfolio";
+// los elementos de las esquinas, la firma y el 2026 quedan quietos.
+// Letras: Contenido/portada-portfolio.jpg · Elementos laterales: Contenido/portada-elementos.jpg
+import { Image } from 'astro:assets';
+import p from '../assets/portada/p.png';
+import o from '../assets/portada/o.png';
+import r from '../assets/portada/r.png';
+import t from '../assets/portada/t.png';
+import folio from '../assets/portada/folio.png';
+import espiral from '../assets/portada/espiral.png';
+import estrella from '../assets/portada/estrella.png';
+import flecha from '../assets/portada/flecha.png';
+import anio from '../assets/portada/anio.png';
+
+// Posición de cada letra dentro del bloque "PORTfolio" (en % del ancho del bloque)
+const letras = [
+  { src: p, left: 0, w: 13.33 },
+  { src: o, left: 13.05, w: 17.45 },
+  { src: r, left: 30.21, w: 14.18 },
+  { src: t, left: 43.97, w: 10.5 },
+];
+---
+
+<section class="portada oscuro" data-inicio-oscuro aria-labelledby="titulo-portada">
+  <h1 id="titulo-portada" class="oculto">Portfolio 2026 — Camila Lomele, Diseñadora Gráfica UBA. Brand Designer y redes sociales.</h1>
+
+  <Image class="esquina esquina--espiral" src={espiral} alt="" loading="eager" densities={[1]} aria-hidden="true" />
+  <Image class="esquina esquina--estrella" src={estrella} alt="" loading="eager" densities={[1]} aria-hidden="true" />
+  <Image class="esquina esquina--flecha" src={flecha} alt="" loading="eager" densities={[1]} aria-hidden="true" />
+
+  <div class="bloque" aria-hidden="true">
+    {
+      letras.map((l, i) => (
+        <span class="letra" style={`--left:${l.left}%; --w:${l.w}%; --i:${i}`}>
+          <Image src={l.src} alt="" loading="eager" />
+        </span>
+      ))
+    }
+    <span class="folio">
+      <Image src={folio} alt="" loading="eager" />
+    </span>
+    <p class="firma">Camila Lomele - <strong>Diseñadora Gráfica UBA</strong></p>
+  </div>
+
+  <div class="pie-portada" aria-hidden="true">
+    <Image class="anio" src={anio} alt="" loading="eager" />
+    <p>Brand Designer &amp; RRSS</p>
+  </div>
+</section>
+
+<style>
+  .portada {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .portada::after {
+    opacity: 0.55;
+  }
+
+  /* Elementos de las esquinas: fijos */
+  .portada :global(.esquina) {
+    position: absolute;
+    height: auto;
+    pointer-events: none;
+  }
+  .portada :global(.esquina--espiral) {
+    top: 0;
+    left: 0;
+    width: max(16.5vw, 130px);
+  }
+  .portada :global(.esquina--estrella) {
+    top: 0;
+    right: 0;
+    width: max(26.5vw, 190px);
+  }
+  .portada :global(.esquina--flecha) {
+    bottom: 0;
+    left: 0;
+    width: max(29vw, 190px);
+  }
+
+  /* Título: PORT sube letra por letra y "folio" se escribe */
+  .bloque {
+    position: relative;
+    z-index: 1;
+    container-type: inline-size;
+    width: min(74vw, 125svh);
+    aspect-ratio: 1410 / 357;
+    margin-left: 4vw;
+  }
+  .letra :global(img),
+  .folio :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .letra {
+    position: absolute;
+    top: 9.8%;
+    left: var(--left);
+    width: var(--w);
+    clip-path: inset(0 -5% 0 -5%);
+  }
+  .letra :global(img) {
+    animation: letra-entra 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s + var(--i) * 0.08s) both;
+  }
+  @keyframes letra-entra {
+    from { transform: translateY(105%); }
+  }
+  .folio {
+    position: absolute;
+    top: 0;
+    left: 53.19%;
+    width: 46.81%;
+    animation: escribir 1.2s cubic-bezier(0.55, 0, 0.35, 1) 0.6s both;
+  }
+  @keyframes escribir {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 -2% 0 0); }
+  }
+  .firma {
+    position: absolute;
+    top: 89.6%;
+    left: 1.06%;
+    margin: 0;
+    font-size: 2.42cqw;
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .firma strong {
+    font-weight: 700;
+  }
+
+  /* 2026 + Brand Designer abajo a la derecha */
+  .pie-portada {
+    position: absolute;
+    right: 5.8vw;
+    bottom: 9vh;
+    display: grid;
+    justify-items: end;
+    gap: 0.6em;
+    font-size: max(1.62vw, 0.95rem);
+  }
+  .pie-portada :global(.anio) {
+    width: max(18.2vw, 150px);
+    height: auto;
+  }
+  .pie-portada p {
+    margin: 0 0.3em 0 0;
+    font-style: italic;
+    font-weight: 300;
+  }
+
+  /* Celular: composición vertical */
+  @media (max-width: 760px) {
+    .bloque {
+      width: 92vw;
+      margin-left: 0;
+      margin-top: -6svh;
+    }
+    .firma {
+      top: 104%;
+      font-size: 4cqw;
+    }
+    .portada :global(.esquina--espiral) { width: 44vw; }
+    .portada :global(.esquina--estrella) { width: 66vw; }
+    .portada :global(.esquina--flecha) { width: 66vw; }
+    .pie-portada {
+      right: 6vw;
+      bottom: 12svh;
+      font-size: 1rem;
+    }
+    .pie-portada :global(.anio) {
+      width: 40vw;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .letra :global(img),
+    .folio {
+      animation: none;
+    }
+  }
+</style>

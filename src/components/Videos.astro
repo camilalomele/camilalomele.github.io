@@ -1,0 +1,306 @@
+---
+// Videos: carrusel de tarjetas verticales. La del centro queda al frente y se reproduce ahí mismo,
+// sin salir de la página. Debajo de cada una: marca y rubro.
+import { videos } from '../data/videos';
+import { url } from '../lib/url';
+
+type Tarjeta = (typeof videos)[number] | null; // null = lugar "Próximamente"
+
+// Con pocos videos, se completan los costados con lugares "Próximamente" para que se lea como carrusel
+const tarjetas: Tarjeta[] = [...videos];
+if (tarjetas.length < 3) {
+  tarjetas.unshift(null);
+  while (tarjetas.length < 3) tarjetas.push(null);
+}
+const inicial = tarjetas.findIndex(Boolean);
+---
+
+<section class="videos" aria-label="Videos" data-videos>
+
+  <ul class="pista" data-pista data-inicial={inicial}>
+    {
+      tarjetas.map((v, i) => (
+        <li class="tarjeta" data-tarjeta style={`--i:${i}`}>
+          {v ? (
+            <>
+              <div class="tarjeta__marco">
+                <video class="tarjeta__video" src={url(v.archivo)} poster={url(v.portada)} preload="none" playsinline data-video />
+                <button class="tarjeta__play" type="button" data-play aria-label={`Reproducir video de ${v.marca}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+              <p class="tarjeta__marca">{v.marca}</p>
+              <p class="tarjeta__rubro">{v.rubro}</p>
+            </>
+          ) : (
+            <>
+              <div class="tarjeta__marco tarjeta__marco--vacio" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+                </svg>
+              </div>
+              <p class="tarjeta__marca">Próximamente</p>
+              <p class="tarjeta__rubro">Nuevo video</p>
+            </>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="videos__flechas">
+    <button class="flechita" type="button" data-mover="-1" aria-label="Video anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+    <button class="flechita" type="button" data-mover="1" aria-label="Video siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+  </div>
+</section>
+
+<script>
+  const seccion = document.querySelector<HTMLElement>('[data-videos]');
+  const pista = seccion?.querySelector<HTMLElement>('[data-pista]');
+  if (seccion && pista) {
+    const tarjetas = [...pista.querySelectorAll<HTMLElement>('[data-tarjeta]')];
+    let activa = -1;
+
+    const pausarTodo = () =>
+      pista.querySelectorAll<HTMLVideoElement>('[data-video]').forEach((v) => {
+        v.pause();
+        v.controls = false;
+        v.closest('[data-tarjeta]')?.classList.remove('sonando');
+      });
+
+    const activar = (i: number) => {
+      if (i === activa) return;
+      activa = i;
+      pausarTodo();
+      tarjetas.forEach((t, k) => t.classList.toggle('activa', k === i));
+    };
+
+    const centrar = (i: number, suave = true) => {
+      const t = tarjetas[Math.max(0, Math.min(tarjetas.length - 1, i))];
+      pista.scrollTo({ left: t.offsetLeft + t.offsetWidth / 2 - pista.clientWidth / 2, behavior: suave ? 'smooth' : 'auto' });
+    };
+
+    // La tarjeta más cerca del centro es la activa
+    let raf = 0;
+    pista.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const medio = pista.scrollLeft + pista.clientWidth / 2;
+        let mejor = 0;
+        tarjetas.forEach((t, k) => {
+          const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - medio);
+          const dm = Math.abs(tarjetas[mejor].offsetLeft + tarjetas[mejor].offsetWidth / 2 - medio);
+          if (d < dm) mejor = k;
+        });
+        activar(mejor);
+      });
+    });
+
+    tarjetas.forEach((t, k) => {
+      t.addEventListener('click', (e) => {
+        if (k !== activa) {
+          e.preventDefault();
+          centrar(k);
+          return;
+        }
+        const video = t.querySelector<HTMLVideoElement>('[data-video]');
+        if (video && (e.target as HTMLElement).closest('[data-play]')) {
+          video.controls = true;
+          t.classList.add('sonando');
+          video.play();
+        }
+      });
+    });
+    pista.querySelectorAll<HTMLVideoElement>('[data-video]').forEach((v) => {
+      v.addEventListener('ended', () => {
+        v.controls = false;
+        v.closest('[data-tarjeta]')?.classList.remove('sonando');
+      });
+    });
+
+    seccion.querySelectorAll<HTMLButtonElement>('[data-mover]').forEach((b) =>
+      b.addEventListener('click', () => centrar(activa + Number(b.dataset.mover))),
+    );
+
+    const inicial = Number(pista.dataset.inicial) || 0;
+    activar(inicial);
+    requestAnimationFrame(() => centrar(inicial, false));
+    addEventListener('resize', () => centrar(activa, false));
+  }
+</script>
+
+<style>
+  /* Fondo claro; tarjetas como pantallas de celular, la del centro más grande */
+  .videos {
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    padding-block: var(--s5);
+    overflow: hidden;
+    background: var(--crema);
+  }
+
+  .pista {
+    --ancho-t: clamp(14rem, 21vw, 19.5rem);
+    display: flex;
+    align-items: center;
+    gap: clamp(0.25rem, 1vw, 1rem);
+    margin: 0;
+    padding: 2.5rem calc(50% - var(--ancho-t) / 2);
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .pista::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tarjeta {
+    flex: none;
+    width: var(--ancho-t);
+    scroll-snap-align: center;
+    cursor: pointer;
+    scale: 0.8;
+    transition: scale 550ms var(--ease-out);
+  }
+  .tarjeta.activa {
+    scale: 1;
+    cursor: default;
+  }
+  .tarjeta__marco {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    border-radius: clamp(18px, 2vw, 28px);
+    overflow: hidden;
+    background: #e9e6d8;
+    box-shadow:
+      0 0 0 1px rgb(20 18 16 / 0.08),
+      0 18px 40px -12px rgb(20 18 16 / 0.28);
+    transition: box-shadow 550ms ease-out;
+  }
+  .activa .tarjeta__marco {
+    box-shadow:
+      0 0 0 1px rgb(20 18 16 / 0.08),
+      0 34px 70px -18px rgb(20 18 16 / 0.42);
+  }
+  .tarjeta__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tarjeta__marco--vacio {
+    display: grid;
+    place-items: center;
+    border: 1.5px dashed rgb(20 18 16 / 0.28);
+    background: rgb(20 18 16 / 0.03);
+    box-shadow: none;
+  }
+  .activa .tarjeta__marco--vacio {
+    box-shadow: none;
+  }
+  .tarjeta__marco--vacio svg {
+    width: 26%;
+    color: rgb(20 18 16 / 0.3);
+  }
+
+  .tarjeta__play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    border: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.3), transparent 45%);
+    color: var(--negro);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .tarjeta__play svg {
+    width: 4.2rem;
+    padding: 1.1rem 1rem 1.1rem 1.25rem;
+    border-radius: 50%;
+    background: var(--crema);
+    transition: transform 200ms var(--ease-out);
+  }
+  .activa .tarjeta__play {
+    opacity: 1;
+  }
+  .tarjeta__play:active svg {
+    transform: scale(0.94);
+  }
+  .sonando .tarjeta__play {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tarjeta__play:hover svg {
+      transform: scale(1.08);
+    }
+  }
+
+  .tarjeta__marca {
+    margin-top: 1.1rem;
+    text-align: center;
+    font-family: var(--titulos);
+    font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .tarjeta__rubro {
+    margin-top: 0.3rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--tinta-suave);
+  }
+  .tarjeta:not(.activa) .tarjeta__marca,
+  .tarjeta:not(.activa) .tarjeta__rubro {
+    opacity: 0.55;
+  }
+
+  .videos__flechas {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: var(--s3);
+  }
+  .flechita {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid rgb(20 18 16 / 0.3);
+    border-radius: 50%;
+    background: none;
+    color: var(--tinta);
+    cursor: pointer;
+    transition: background-color 200ms ease-out;
+  }
+  .flechita svg {
+    width: 1.2rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .flechita:hover {
+      background: rgb(20 18 16 / 0.07);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .pista {
+      --ancho-t: 64vw;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tarjeta,
+    .tarjeta__marco {
+      transition: none;
+    }
+  }
+</style>

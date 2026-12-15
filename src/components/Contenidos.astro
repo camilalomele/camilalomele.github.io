@@ -1,0 +1,282 @@
+---
+// Contenidos: una onda que recorre toda la pantalla y une las secciones del portfolio.
+// Cada estrella marca una sección; arriba o abajo, su número, nombre y proyectos.
+import Destello from './Destello.astro';
+
+interface Grupo {
+  id: string;
+  numero: string;
+  nombre: string;
+  items: string[];
+}
+interface Props {
+  grupos: Grupo[];
+}
+const { grupos } = Astro.props;
+
+// Posición de cada estrella sobre la onda (en % del ancho y alto del área)
+const nodos = grupos.map((_, i) => ({
+  x: ((i * 2 + 1) / (grupos.length * 2)) * 100,
+  arriba: i % 2 === 0,
+}));
+
+// Onda que pasa por las estrellas (viewBox 0 0 1200 400: arriba y=80, abajo y=320)
+const Y = (arriba: boolean) => (arriba ? 80 : 320);
+let d = `M0 ${Y(!nodos[0].arriba)}`;
+let px = 0;
+let py = Y(!nodos[0].arriba);
+for (const n of [...nodos, { x: 100, arriba: !nodos[nodos.length - 1].arriba }]) {
+  const x = n.x * 12;
+  const y = Y(n.arriba);
+  const m = (x - px) / 2;
+  d += ` C${px + m} ${py} ${x - m} ${y} ${x} ${y}`;
+  px = x;
+  py = y;
+}
+---
+
+<section id="contenidos" class="contenidos oscuro" aria-labelledby="titulo-contenidos">
+  <h2 id="titulo-contenidos" class="titulo">Contenidos</h2>
+
+  <div class="ola" data-ola>
+    <svg class="ola__linea" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+    </svg>
+
+    <ol class="ola__items">
+      {
+        grupos.map((g, i) => (
+          <li class:list={['item', nodos[i].arriba ? 'item--arriba' : 'item--abajo']} style={`--x:${nodos[i].x}%; --i:${i}`}>
+            <Destello class="item__estrella" semilla={11 + i * 7} />
+            <a class="item__texto" href={`#${g.id}`}>
+              <span class="item__n">{g.numero}.</span>
+              <span class="item__nombre">{g.nombre}</span>
+              <span class="item__lista">
+                {g.items.map((t) => (
+                  <span>{t}</span>
+                ))}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="leyenda">
+    <span>Camila Lomele</span>
+    <span>Diseñadora Gráfica UBA</span>
+    <span>Portfolio 2026</span>
+  </div>
+</section>
+
+<script>
+  const ola = document.querySelector<HTMLElement>('[data-ola]');
+  if (ola) {
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          ola.classList.add('dibujada');
+          io.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(ola);
+  }
+</script>
+
+<style>
+  .contenidos {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100svh;
+    padding: clamp(6rem, 11vh, 8rem) 0 clamp(1.5rem, 3vh, 2.5rem);
+    overflow: hidden;
+  }
+  .titulo {
+    text-align: center;
+    font-size: clamp(4rem, 11vw, 11.5rem);
+    line-height: 0.85;
+    letter-spacing: -0.015em;
+  }
+
+  /* Onda a todo el ancho */
+  .ola {
+    position: relative;
+    min-height: clamp(26rem, 56vh, 40rem);
+    margin-top: clamp(1rem, 3vh, 2.5rem);
+  }
+  .ola__linea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: rgb(254 252 239 / 0.75);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 1.6s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .dibujada .ola__linea {
+    clip-path: inset(0 0 0 0);
+  }
+  .ola__items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    position: absolute;
+    left: var(--x);
+    width: min(30vw, 26rem);
+    translate: -50% 0;
+  }
+  .item--arriba {
+    top: 20%;
+  }
+  .item--abajo {
+    bottom: 20%;
+  }
+  .item :global(.item__estrella) {
+    position: absolute;
+    left: 50%;
+    width: clamp(2.4rem, 3.4vw, 3.4rem);
+    translate: -50% -50%;
+    color: var(--crema);
+    scale: 0;
+    transition: scale 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-delay: calc(400ms + var(--i) * 450ms);
+  }
+  .item--arriba :global(.item__estrella) {
+    top: 0;
+  }
+  .item--abajo :global(.item__estrella) {
+    top: 100%;
+  }
+  .dibujada .item :global(.item__estrella) {
+    scale: 1;
+  }
+
+  .item__texto {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    text-decoration: none;
+    opacity: 0;
+    translate: 0 12px;
+    transition:
+      opacity 600ms ease-out,
+      translate 700ms var(--ease-out);
+    transition-delay: calc(600ms + var(--i) * 450ms);
+  }
+  .item--arriba .item__texto {
+    top: clamp(2.6rem, 4.5vw, 3.8rem);
+  }
+  .item--abajo .item__texto {
+    bottom: clamp(2.6rem, 4.5vw, 3.8rem);
+  }
+  .dibujada .item__texto {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .item__n,
+  .item__nombre {
+    font-family: var(--titulos);
+    font-weight: 700;
+    line-height: 0.95;
+  }
+  .item__n {
+    font-size: clamp(2rem, 3.4vw, 3.4rem);
+  }
+  .item__nombre {
+    font-size: clamp(2.4rem, 4.4vw, 4.6rem);
+    letter-spacing: -0.01em;
+  }
+  .item__lista {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.8rem;
+    font-size: clamp(0.85rem, 1vw, 1rem);
+    color: rgb(254 252 239 / 0.72);
+  }
+  .item__nombre {
+    background: linear-gradient(currentColor, currentColor) 50% 100% / 0 2px no-repeat;
+    transition: background-size 350ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .item__texto:hover .item__nombre {
+      background-size: 100% 2px;
+    }
+  }
+
+  /* Pie de la lámina: línea a todo el ancho */
+  .leyenda {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-inline: var(--margen);
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid rgb(254 252 239 / 0.5);
+    font-size: 0.9rem;
+  }
+  .leyenda span::before {
+    content: '✦ ';
+  }
+
+  /* Celular: la onda se vuelve una línea vertical */
+  @media (max-width: 760px) {
+    .ola {
+      min-height: 0;
+      margin: var(--s4) var(--margen) var(--s5);
+    }
+    .ola__linea {
+      display: none;
+    }
+    .ola__items {
+      display: grid;
+      gap: var(--s5);
+      padding-left: 2.6rem;
+      border-left: 1.5px solid rgb(254 252 239 / 0.75);
+    }
+    .item {
+      position: relative;
+      left: auto;
+      width: auto;
+      translate: none;
+    }
+    .item--arriba,
+    .item--abajo {
+      top: auto;
+      bottom: auto;
+    }
+    .item :global(.item__estrella),
+    .item--arriba :global(.item__estrella),
+    .item--abajo :global(.item__estrella) {
+      top: 1.4rem;
+      left: -2.6rem;
+      width: 2.2rem;
+    }
+    .item__texto,
+    .item--arriba .item__texto,
+    .item--abajo .item__texto {
+      position: static;
+      justify-items: start;
+      text-align: left;
+    }
+    .leyenda {
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ola__linea,
+    .item :global(.item__estrella),
+    .item__texto {
+      transition: none;
+    }
+  }
+</style>
