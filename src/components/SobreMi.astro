@@ -1,6 +1,7 @@
 ---
 // "Sobre mí" con la estructura de la lámina 3 del portfolio:
 // izquierda: saludo, texto, Contacto y Skills · derecha: foto y Softwares.
+// En celular se ve la misma lámina achicada (como las portadas de sección).
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { sitio, sobreMi } from '../data/sitio';
@@ -160,6 +161,14 @@ const contacto = [
       { rootMargin: '0px 0px -15% 0px' },
     );
     io.observe(softwares);
+  }
+
+  // En pantallas angostas la sección es una lámina de 1280 px achicada al ancho disponible
+  const sobre = document.querySelector<HTMLElement>("[data-sobre]");
+  if (sobre) {
+    const ajustar = () => sobre.style.setProperty("--escala", String(Math.min(1, document.documentElement.clientWidth / 1280)));
+    ajustar();
+    addEventListener("resize", ajustar);
   }
 </script>
 
@@ -368,30 +377,29 @@ const contacto = [
     background: var(--tinta);
   }
 
-  @media (max-width: 1000px) {
-    .columnas {
-      grid-template-columns: 1fr;
+  /* Celular y tablet: la misma lámina de la compu, achicada al ancho de la pantalla
+     (como las portadas de sección). Se arma con medidas fijas de 1280 px y el script
+     calcula --escala = ancho de pantalla / 1280. */
+  @media (max-width: 960px) {
+    .sobre {
+      padding-block: 7vw;
     }
-  }
-  @media (max-width: 860px) {
     .grilla {
-      grid-template-columns: 1fr;
-      grid-template-areas:
-        'presentacion'
-        'foto'
-        'columnas'
-        'softwares';
+      width: 1280px;
+      max-width: none;
+      margin: 0;
+      padding-inline: 56px;
+      gap: 4rem 6rem;
+      zoom: var(--escala, 0.29);
     }
-    .polaroid {
-      width: min(92%, 420px);
+    .titulo__hola {
+      font-size: 3.6rem;
     }
-    .bio {
-      text-align: left;
+    .titulo__nombre {
+      font-size: 7.2rem;
     }
-  }
-  @media (max-width: 420px) {
-    .programas {
-      grid-template-columns: max-content;
+    .rotulo {
+      font-size: 2.7rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

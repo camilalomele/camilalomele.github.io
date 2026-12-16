@@ -2,7 +2,7 @@
 laminas: ["./lamina-1.jpg"]
 nombre: "Hadas Viajeras"
 cuenta: "@hadas.viajeras"
-rubro: "Turismo"
+rubro: "Agencia de Disney"
 anio: null           # ej: 2025
 tipos: ["rrss","branding"]
 destacado: null      # número de orden si va en la home (1 = primero)

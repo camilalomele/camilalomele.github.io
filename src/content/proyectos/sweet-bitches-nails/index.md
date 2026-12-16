@@ -1,6 +1,6 @@
 ---
-nombre: "Sweet Bitches"
-rubro: "Belleza"
+nombre: "Sweet Bitches Nails"
+rubro: "Manicura"
 anio: null           # ej: 2025
 tipos: ["branding","rrss"]   # branding | rrss | packaging | universitario | video
 destacado: null      # número de orden si va en la home (1 = primero)

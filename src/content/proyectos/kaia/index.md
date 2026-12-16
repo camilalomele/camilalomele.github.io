@@ -1,6 +1,6 @@
 ---
-nombre: "KAIA"
-rubro: ""            # ej: "Gastronomía", "Moda", "Bienestar"
+nombre: "Kaia"
+rubro: "Joyas y accesorios"
 anio: null           # ej: 2025
 tipos: ["branding","rrss"]   # branding | rrss | packaging | universitario | video
 destacado: null      # número de orden si va en la home (1 = primero)

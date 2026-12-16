@@ -1,6 +1,6 @@
 ---
-nombre: "Victoria Vuccas"
-rubro: ""            # ej: "Gastronomía", "Moda", "Bienestar"
+nombre: "Victoria Vucas"
+rubro: "App de entrenamiento"
 anio: null           # ej: 2025
 tipos: ["branding"]   # branding | rrss | packaging | universitario | video
 destacado: null      # número de orden si va en la home (1 = primero)
