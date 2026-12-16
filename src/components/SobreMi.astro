@@ -166,9 +166,14 @@ const contacto = [
   // En pantallas angostas la sección es una lámina de 1280 px achicada al ancho disponible
   const sobre = document.querySelector<HTMLElement>("[data-sobre]");
   if (sobre) {
-    const ajustar = () => sobre.style.setProperty("--escala", String(Math.min(1, document.documentElement.clientWidth / 1280)));
+    const grilla = sobre.querySelector<HTMLElement>(".grilla")!;
+    const ajustar = () => {
+      sobre.style.setProperty("--escala", String(Math.min(1, document.documentElement.clientWidth / 1280)));
+      sobre.style.setProperty("--alto", grilla.offsetHeight + "px");
+    };
     ajustar();
     addEventListener("resize", ajustar);
+    new ResizeObserver(ajustar).observe(grilla);
   }
 </script>
 
@@ -379,7 +384,7 @@ const contacto = [
 
   /* Celular y tablet: la misma lámina de la compu, achicada al ancho de la pantalla
      (como las portadas de sección). Se arma con medidas fijas de 1280 px y el script
-     calcula --escala = ancho de pantalla / 1280. */
+     calcula --escala = ancho de pantalla / 1280 y --alto = alto real de la lámina. */
   @media (max-width: 960px) {
     .sobre {
       padding-block: 7vw;
@@ -390,7 +395,11 @@ const contacto = [
       margin: 0;
       padding-inline: 56px;
       gap: 4rem 6rem;
-      zoom: var(--escala, 0.29);
+      /* transform (no zoom): se achica igual en todos los navegadores, también en iPhone.
+         El margen negativo descuenta el alto que la lámina deja de ocupar. */
+      transform: scale(var(--escala, 0.29));
+      transform-origin: 0 0;
+      margin-bottom: calc(var(--alto, 1100px) * (var(--escala, 0.29) - 1));
     }
     .titulo__hola {
       font-size: 3.6rem;
