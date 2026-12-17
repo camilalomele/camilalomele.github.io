@@ -13,14 +13,41 @@ import estrella from '../assets/portada/estrella.png';
 import flecha from '../assets/portada/flecha.png';
 import anio from '../assets/portada/anio.png';
 
+// Animación (de "Animacion titulo portfolio.mp4"): las letras aparecen una por una con un fundido
+// desenfocado, y la palabra se mantiene centrada: se va corriendo a la izquierda a medida que crece.
+// Ninguna letra se corta: PORT son imágenes separadas y "folio" se descubre por los trazos que unen
+// sus letras.
+
 // Posición de cada letra dentro del bloque "PORTfolio" (en % del ancho del bloque)
 const letras = [
   { src: p, left: 0, w: 13.33 },
   { src: o, left: 13.05, w: 17.45 },
-  { src: r, left: 30.21, w: 14.18 },
-  { src: t, left: 43.97, w: 10.5 },
+  { src: r, left: 30.21, w: 14.47 },
+  { src: t, left: 43.97, w: 13.26 }, // la T incluye la punta derecha que tapa la "f"
 ];
+
+// "folio" (imagen de 660 px) cortado en los trazos que unen las letras: f | o | l | i | o
+const FOLIO_LEFT = 53.19;
+const FOLIO_W = 46.81;
+const cortes = [0, 140, 256, 388, 445, 660];
+const piezasFolio = cortes.slice(0, -1).map((desde, k) => ({ desde: (desde / 660) * 100, hasta: (cortes[k + 1] / 660) * 100 }));
+
+// Borde derecho de cada pieza (en % del bloque), para mantener la palabra centrada mientras crece
+const FIN = FOLIO_LEFT + (616 / 660) * FOLIO_W; // donde termina la tinta de la última "o"
+const bordes = [13.33, 30.5, 44.68, 57.16, ...piezasFolio.map((p) => FOLIO_LEFT + (p.hasta / 100) * FOLIO_W)].map((b) => Math.min(b, FIN));
+
+// Tiempos: la primera letra entra más lenta, después el ritmo se acelera
+const inicio = (k: number) => (k === 0 ? 0.25 : 0.75 + (k - 1) * 0.12);
+const TOTAL = inicio(bordes.length - 1) + 0.4;
+// La palabra queda quieta mientras entra la P; después se corre cuando aparece cada letra nueva
+const corrimiento = (k: number) => `translateX(${((FIN - bordes[k]) / 2).toFixed(2)}%)`;
+const enPct = (seg: number) => ((Math.min(seg, TOTAL) / TOTAL) * 100).toFixed(2);
+const FIN_CORRIDA = inicio(bordes.length - 1) + 0.25;
+const pasos = `${enPct(inicio(1) - 0.05)}% { transform: ${corrimiento(0)}; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); } ${enPct(FIN_CORRIDA)}% { transform: translateX(0); }`;
+const centrado = `@keyframes portada-centrar { 0% { transform: ${corrimiento(0)}; } ${pasos} 100% { transform: translateX(0); } }`;
 ---
+
+<Fragment set:html={`<style>${centrado}</style>`} />
 
 <section class="portada oscuro" data-inicio-oscuro aria-labelledby="titulo-portada">
   <h1 id="titulo-portada" class="oculto">Portfolio 2026 — Camila Lomele, Diseñadora Gráfica UBA. Brand Designer y redes sociales.</h1>
@@ -29,18 +56,25 @@ const letras = [
   <Image class="esquina esquina--estrella" src={estrella} alt="" loading="eager" densities={[1]} aria-hidden="true" />
   <Image class="esquina esquina--flecha" src={flecha} alt="" loading="eager" densities={[1]} aria-hidden="true" />
 
-  <div class="bloque" aria-hidden="true">
+  <div class="bloque" aria-hidden="true" style={`--total:${TOTAL}s`}>
     {
       letras.map((l, i) => (
-        <span class="letra" style={`--left:${l.left}%; --w:${l.w}%; --i:${i}`}>
+        <span class="letra pieza" style={`--left:${l.left}%; --w:${l.w}%; --t:${inicio(i)}s`}>
           <Image src={l.src} alt="" loading="eager" />
         </span>
       ))
     }
-    <span class="folio">
-      <Image src={folio} alt="" loading="eager" />
-    </span>
-    <p class="firma">Camila Lomele - <strong>Diseñadora Gráfica UBA</strong></p>
+    {
+      piezasFolio.map((p, k) => (
+        <span
+          class="folio pieza"
+          style={`--t:${inicio(4 + k)}s; clip-path: inset(-5% ${Math.max(0, 100 - p.hasta - 0.4)}% -5% ${Math.max(0, p.desde - 0.4)}%)`}
+        >
+          <Image src={folio} alt="" loading="eager" />
+        </span>
+      ))
+    }
+    <p class="firma" style={`--t:${TOTAL - 0.1}s`}>Camila Lomele - <strong>Diseñadora Gráfica UBA</strong></p>
   </div>
 
   <div class="pie-portada" aria-hidden="true">
@@ -83,8 +117,10 @@ const letras = [
     width: max(29vw, 190px);
   }
 
-  /* Título: PORT sube letra por letra y "folio" se escribe */
+  /* Título: letras una por una, con la palabra siempre centrada */
   .bloque {
+    animation: portada-centrar var(--total) linear both;
+    will-change: transform;
     position: relative;
     z-index: 1;
     container-type: inline-size;
@@ -103,24 +139,25 @@ const letras = [
     top: 9.8%;
     left: var(--left);
     width: var(--w);
-    clip-path: inset(0 -5% 0 -5%);
   }
-  .letra :global(img) {
-    animation: letra-entra 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s + var(--i) * 0.08s) both;
+  .pieza {
+    animation: aparece 0.5s cubic-bezier(0.25, 0.6, 0.3, 1) var(--t) both;
+    will-change: opacity, filter;
   }
-  @keyframes letra-entra {
-    from { transform: translateY(105%); }
+  .letra:first-child {
+    animation-duration: 0.6s;
+  }
+  @keyframes aparece {
+    from {
+      opacity: 0;
+      filter: blur(3px);
+    }
   }
   .folio {
     position: absolute;
     top: 0;
     left: 53.19%;
     width: 46.81%;
-    animation: escribir 1.2s cubic-bezier(0.55, 0, 0.35, 1) 0.6s both;
-  }
-  @keyframes escribir {
-    from { clip-path: inset(0 100% 0 0); }
-    to { clip-path: inset(0 -2% 0 0); }
   }
   .firma {
     position: absolute;
@@ -132,6 +169,7 @@ const letras = [
     font-weight: 300;
     line-height: 1;
     white-space: nowrap;
+    animation: aparece 0.6s ease-out var(--t) both;
   }
   .firma strong {
     font-weight: 700;
@@ -182,8 +220,9 @@ const letras = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .letra :global(img),
-    .folio {
+    .bloque,
+    .pieza,
+    .firma {
       animation: none;
     }
   }
