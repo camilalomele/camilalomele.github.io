@@ -1,54 +1,32 @@
 ---
-// Videos: carrusel de tarjetas verticales. La del centro queda al frente y se reproduce ahí mismo,
-// sin salir de la página. Debajo de cada una: marca y rubro.
+// Videos: carrusel infinito de tarjetas verticales, con la misma lógica que el de Branding.
+// La del centro queda al frente y se reproduce ahí mismo; a los dos costados siempre hay videos
+// y se puede ir a la izquierda o a la derecha sin fin. Debajo de cada una: marca y rubro.
 import { videos } from '../data/videos';
 import { url } from '../lib/url';
-
-type Tarjeta = (typeof videos)[number] | null; // null = lugar "Próximamente"
-
-// Con pocos videos, se completan los costados con lugares "Próximamente" para que se lea como carrusel
-const tarjetas: Tarjeta[] = [...videos];
-if (tarjetas.length < 3) {
-  tarjetas.unshift(null);
-  while (tarjetas.length < 3) tarjetas.push(null);
-}
-const inicial = tarjetas.findIndex(Boolean);
 ---
 
 <section class="videos" aria-label="Videos" data-videos>
-
-  <ul class="pista" data-pista data-inicial={inicial}>
-    {
-      tarjetas.map((v, i) => (
-        <li class="tarjeta" data-tarjeta style={`--i:${i}`}>
-          {v ? (
-            <>
-              <div class="tarjeta__marco">
-                <video class="tarjeta__video" src={url(v.archivo)} poster={url(v.portada)} preload="none" playsinline data-video />
-                <button class="tarjeta__play" type="button" data-play aria-label={`Reproducir video de ${v.marca}`}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-                  </svg>
-                </button>
-              </div>
-              <p class="tarjeta__marca">{v.marca}</p>
-              <p class="tarjeta__rubro">{v.rubro}</p>
-            </>
-          ) : (
-            <>
-              <div class="tarjeta__marco tarjeta__marco--vacio" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
+  <div class="escena">
+    <ul class="pista" data-pista aria-roledescription="carrusel">
+      {
+        videos.map((v) => (
+          <li class="tarjeta" data-tarjeta>
+            <div class="tarjeta__marco">
+              <video class="tarjeta__video" src={url(v.archivo)} poster={url(v.portada)} preload="none" playsinline data-video />
+              <button class="tarjeta__play" type="button" data-play aria-label={`Reproducir video de ${v.marca}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
                 </svg>
-              </div>
-              <p class="tarjeta__marca">Próximamente</p>
-              <p class="tarjeta__rubro">Nuevo video</p>
-            </>
-          )}
-        </li>
-      ))
-    }
-  </ul>
+              </button>
+            </div>
+            <p class="tarjeta__marca">{v.marca}</p>
+            <p class="tarjeta__rubro">{v.rubro}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
 
   <div class="videos__flechas">
     <button class="flechita" type="button" data-mover="-1" aria-label="Video anterior">
@@ -65,7 +43,28 @@ const inicial = tarjetas.findIndex(Boolean);
   const pista = seccion?.querySelector<HTMLElement>('[data-pista]');
   if (seccion && pista) {
     const tarjetas = [...pista.querySelectorAll<HTMLElement>('[data-tarjeta]')];
-    let activa = -1;
+    const n = tarjetas.length;
+    const LADO = 0.8; // tamaño de los videos de los costados respecto del centro
+    let actual = 0;
+    let arrastre = 0;
+    const previos = new Array(n).fill(0);
+
+    const desfase = (i: number) => {
+      let o = (((i - actual) % n) + n) % n;
+      if (o > n / 2) o -= n;
+      return o;
+    };
+    const medidas = () => {
+      const w = tarjetas[0].offsetWidth;
+      const gap = parseFloat(getComputedStyle(seccion).getPropertyValue('--gap-px')) || 16;
+      return { w, gap, paso: w / 2 + gap + (w * LADO) / 2 };
+    };
+    const posicion = (o: number, w: number, gap: number) => {
+      const a = Math.abs(o);
+      const primero = w / 2 + gap + (w * LADO) / 2;
+      const d = a <= 1 ? a * primero : primero + (a - 1) * (w * LADO + gap);
+      return Math.sign(o) * d;
+    };
 
     const pausarTodo = () =>
       pista.querySelectorAll<HTMLVideoElement>('[data-video]').forEach((v) => {
@@ -74,41 +73,39 @@ const inicial = tarjetas.findIndex(Boolean);
         v.closest('[data-tarjeta]')?.classList.remove('sonando');
       });
 
-    const activar = (i: number) => {
-      if (i === activa) return;
-      activa = i;
-      pausarTodo();
-      tarjetas.forEach((t, k) => t.classList.toggle('activa', k === i));
-    };
-
-    const centrar = (i: number, suave = true) => {
-      const t = tarjetas[Math.max(0, Math.min(tarjetas.length - 1, i))];
-      pista.scrollTo({ left: t.offsetLeft + t.offsetWidth / 2 - pista.clientWidth / 2, behavior: suave ? 'smooth' : 'auto' });
-    };
-
-    // La tarjeta más cerca del centro es la activa
-    let raf = 0;
-    pista.addEventListener('scroll', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const medio = pista.scrollLeft + pista.clientWidth / 2;
-        let mejor = 0;
-        tarjetas.forEach((t, k) => {
-          const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - medio);
-          const dm = Math.abs(tarjetas[mejor].offsetLeft + tarjetas[mejor].offsetWidth / 2 - medio);
-          if (d < dm) mejor = k;
-        });
-        activar(mejor);
+    const pintar = () => {
+      const { w, gap, paso } = medidas();
+      const corrido = arrastre / paso;
+      tarjetas.forEach((t, i) => {
+        const o = desfase(i);
+        const a = Math.abs(o + corrido);
+        t.style.transition = Math.abs(o - previos[i]) > 1.5 || arrastre !== 0 ? 'none' : '';
+        previos[i] = o;
+        const escala = 1 - Math.min(a, 1) * (1 - LADO);
+        t.style.transform = `translateX(${posicion(o + corrido, w, gap)}px) scale(${escala})`;
+        t.style.opacity = a > 2.6 ? '0' : '1';
+        t.style.zIndex = String(10 - Math.round(a));
+        t.classList.toggle('activa', o === 0);
+        t.setAttribute('aria-hidden', a > 1.5 ? 'true' : 'false');
+        t.querySelector<HTMLButtonElement>('[data-play]')!.tabIndex = o === 0 ? 0 : -1;
       });
-    });
+    };
 
-    tarjetas.forEach((t, k) => {
+    const ir = (pasos: number) => {
+      if (!pasos) return pintar();
+      pausarTodo();
+      actual = (((actual + pasos) % n) + n) % n;
+      pintar();
+    };
+
+    // Arrastrar con el mouse o deslizar con el dedo
+    let inicioX = 0, inicioY = 0, activo = false, horizontal: boolean | null = null, movido = false;
+
+    tarjetas.forEach((t, i) => {
       t.addEventListener('click', (e) => {
-        if (k !== activa) {
-          e.preventDefault();
-          centrar(k);
-          return;
-        }
+        if (movido) { e.preventDefault(); return; }
+        const o = desfase(i);
+        if (o !== 0) { e.preventDefault(); ir(o); return; }
         const video = t.querySelector<HTMLVideoElement>('[data-video]');
         if (video && (e.target as HTMLElement).closest('[data-play]')) {
           video.controls = true;
@@ -124,14 +121,58 @@ const inicial = tarjetas.findIndex(Boolean);
       });
     });
 
-    seccion.querySelectorAll<HTMLButtonElement>('[data-mover]').forEach((b) =>
-      b.addEventListener('click', () => centrar(activa + Number(b.dataset.mover))),
-    );
+    pista.addEventListener('pointerdown', (e) => {
+      // Sobre los controles del video que suena no se arrastra
+      if ((e.target as HTMLElement).closest('.sonando')) return;
+      activo = true; horizontal = null; movido = false;
+      inicioX = e.clientX; inicioY = e.clientY;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!activo) return;
+      const dx = e.clientX - inicioX, dy = e.clientY - inicioY;
+      if (horizontal === null && Math.hypot(dx, dy) > 6) horizontal = Math.abs(dx) > Math.abs(dy);
+      if (!horizontal) return;
+      movido = Math.abs(dx) > 6;
+      arrastre = dx;
+      pintar();
+    });
+    const soltar = () => {
+      if (!activo) return;
+      activo = false;
+      if (!horizontal) { arrastre = 0; return; }
+      const { paso } = medidas();
+      const pasos = Math.round(-arrastre / paso) || (Math.abs(arrastre) > 40 ? -Math.sign(arrastre) : 0);
+      arrastre = 0;
+      requestAnimationFrame(() => ir(pasos));
+      setTimeout(() => (movido = false), 50);
+    };
+    addEventListener('pointerup', soltar);
+    addEventListener('pointercancel', soltar);
 
-    const inicial = Number(pista.dataset.inicial) || 0;
-    activar(inicial);
-    requestAnimationFrame(() => centrar(inicial, false));
-    addEventListener('resize', () => centrar(activa, false));
+    let acumulado = 0, espera = 0;
+    pista.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (Date.now() < espera) return;
+      acumulado += e.deltaX;
+      if (Math.abs(acumulado) > 40) {
+        ir(Math.sign(acumulado));
+        acumulado = 0;
+        espera = Date.now() + 450;
+      }
+    }, { passive: false });
+
+    seccion.querySelectorAll<HTMLButtonElement>('[data-mover]').forEach((b) =>
+      b.addEventListener('click', () => ir(Number(b.dataset.mover))),
+    );
+    seccion.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); ir(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); ir(-1); }
+    });
+
+    addEventListener('resize', pintar);
+    pintar();
+    seccion.classList.add('listo');
   }
 </script>
 
@@ -146,32 +187,34 @@ const inicial = tarjetas.findIndex(Boolean);
     background: var(--crema);
   }
 
-  .pista {
+  /* Todas las tarjetas en la misma celda; el script las reparte a los costados */
+  .videos {
     --ancho-t: clamp(14rem, 21vw, 19.5rem);
-    display: flex;
+    --gap-px: 14;
+  }
+  .pista {
+    display: grid;
+    justify-items: center;
     align-items: center;
-    gap: clamp(0.25rem, 1vw, 1rem);
     margin: 0;
-    padding: 2.5rem calc(50% - var(--ancho-t) / 2);
+    padding: 2.5rem 0;
     list-style: none;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    touch-action: pan-y;
+    user-select: none;
   }
-  .pista::-webkit-scrollbar {
-    display: none;
-  }
-
   .tarjeta {
-    flex: none;
+    grid-area: 1 / 1;
     width: var(--ancho-t);
-    scroll-snap-align: center;
     cursor: pointer;
-    scale: 0.8;
-    transition: scale 550ms var(--ease-out);
+    opacity: 0;
+    transition:
+      transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 400ms ease-out;
+  }
+  .listo .tarjeta {
+    opacity: 1;
   }
   .tarjeta.activa {
-    scale: 1;
     cursor: default;
   }
   .tarjeta__marco {
@@ -196,21 +239,6 @@ const inicial = tarjetas.findIndex(Boolean);
     height: 100%;
     object-fit: cover;
   }
-  .tarjeta__marco--vacio {
-    display: grid;
-    place-items: center;
-    border: 1.5px dashed rgb(20 18 16 / 0.28);
-    background: rgb(20 18 16 / 0.03);
-    box-shadow: none;
-  }
-  .activa .tarjeta__marco--vacio {
-    box-shadow: none;
-  }
-  .tarjeta__marco--vacio svg {
-    width: 26%;
-    color: rgb(20 18 16 / 0.3);
-  }
-
   .tarjeta__play {
     position: absolute;
     inset: 0;
@@ -293,8 +321,9 @@ const inicial = tarjetas.findIndex(Boolean);
   }
 
   @media (max-width: 760px) {
-    .pista {
-      --ancho-t: 64vw;
+    .videos {
+      --ancho-t: 58vw;
+      --gap-px: 8;
     }
   }
   @media (prefers-reduced-motion: reduce) {

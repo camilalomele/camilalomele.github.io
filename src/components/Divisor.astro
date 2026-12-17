@@ -1,37 +1,221 @@
 ---
-// Separador de sección: la lámina de título diseñada por Camila, a todo el ancho de la pantalla.
-// Las imágenes están en src/assets/divisores/ (copia en Contenido/divisores/).
-import { Image } from 'astro:assets';
-import branding from '../assets/divisores/branding.jpg';
-import rrss from '../assets/divisores/rrss.jpg';
-import video from '../assets/divisores/video.jpg';
-
-const laminas = { branding, rrss, video };
+// Separador de sección: franja negra (la misma gama y grano que Contenidos) con el título
+// en Barlow Condensed bold, color crema.
+// Animación: las letras caen suave una por una; el único que rebota es el punto de cada "i".
+// Detrás, como en Contenidos, una línea que se dibuja y dos estrellas que aparecen.
+// Se repite cada vez que la franja vuelve a entrar en pantalla desde abajo.
+import Destello from './Destello.astro';
 
 interface Props {
-  id: keyof typeof laminas;
+  id: string;
   numero: string;
   titulo: string;
 }
 const { id, numero, titulo } = Astro.props;
+
+// Cada carácter cae por separado; la "i" se arma con una ı sin punto + su punto aparte
+const piezas = [...`${numero} ${titulo}`].map((c, i) => ({ c, i, esI: c === 'i' }));
+const ultima = piezas.length - 1;
+
+// Onda de fondo (viewBox 0 0 1200 300). Las estrellas van sobre dos de sus puntos.
+const onda = 'M0 210 C40 210 60 110 100 110 C260 110 360 250 600 250 C840 250 940 160 1100 160 C1150 160 1170 200 1200 200';
+const estrellas = [
+  { x: (100 / 1200) * 100, y: (110 / 300) * 100, k: 0 },
+  { x: (1100 / 1200) * 100, y: (160 / 300) * 100, k: 1 },
+];
 ---
 
-<section id={id} class="divisor oscuro" aria-labelledby={`titulo-${id}`}>
-  <h2 id={`titulo-${id}`} class="oculto">{numero} {titulo}</h2>
-  <Image class="divisor__lamina" src={laminas[id]} alt="" widths={[750, 1200, 1600, 1920]} sizes="100vw" />
+<section id={id} class="divisor oscuro" aria-labelledby={`titulo-${id}`} data-divisor>
+  <div class="fondo" aria-hidden="true">
+    <svg class="fondo__linea" viewBox="0 0 1200 300" preserveAspectRatio="none">
+      <path d={onda} fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+    </svg>
+    {estrellas.map((e) => <Destello class="fondo__estrella" style={`left:${e.x}%; top:${e.y}%; --k:${e.k}`} />)}
+  </div>
+
+  <h2 id={`titulo-${id}`} class="titulo" aria-label={`${numero} ${titulo}`}>
+    <span class="linea" aria-hidden="true">
+      {
+        piezas.map((p) =>
+          p.c === ' ' ? (
+            <span class="espacio"> </span>
+          ) : p.esI ? (
+            <span class="letra letra--i" style={`--n:${p.i}`}>
+              ı<span class="punto" style={`--n:${ultima}`}>i</span>
+            </span>
+          ) : (
+            <span class="letra" style={`--n:${p.i}`}>
+              {p.c}
+            </span>
+          ),
+        )
+      }
+    </span>
+  </h2>
 </section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-divisor]').forEach((d) => {
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) d.classList.add('activo');
+        else if (e.boundingClientRect.top > 0) d.classList.remove('activo'); // se rearma solo si quedó abajo
+      },
+      { threshold: 0.45 },
+    );
+    io.observe(d);
+  });
+</script>
 
 <style>
   .divisor {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: clamp(4rem, 10vw, 9rem) var(--margen);
+    overflow: hidden;
     scroll-margin-top: 0;
   }
-  /* La lámina ya trae su textura: sin el grano extra de las secciones negras */
-  .divisor::after {
-    display: none;
+
+  /* Fondo: onda + estrellas, como en Contenidos */
+  .fondo {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
-  .divisor :global(.divisor__lamina) {
-    display: block;
+  .fondo__linea {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
+    height: 100%;
+    color: rgb(254 252 239 / 0.5);
+    clip-path: inset(0 100% 0 0);
+  }
+  .activo .fondo__linea {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 1.6s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .fondo :global(.fondo__estrella) {
+    position: absolute;
+    width: clamp(1.8rem, 3vw, 3rem);
+    translate: -50% -50%;
+    color: var(--crema);
+    scale: 0;
+  }
+  .activo .fondo :global(.fondo__estrella) {
+    scale: 1;
+    transition: scale 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-delay: calc(350ms + var(--k) * 1000ms);
+  }
+
+  .titulo {
+    position: relative;
+    margin: 0;
+    font-family: var(--titulos);
+    font-size: clamp(3.6rem, 13vw, 13rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .linea {
+    display: block;
+  }
+  .espacio {
+    display: inline-block;
+    width: 0.22em;
+  }
+
+  /* Letras: caen suave desde arriba, sin rebote */
+  .letra {
+    position: relative;
+    display: inline-block;
+    opacity: 0;
+    translate: 0 -0.45em;
+  }
+  .activo .letra {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      translate 900ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 500ms ease-out;
+    transition-delay: calc(var(--n) * 65ms);
+  }
+
+  /* Punto de la i: la misma letra recortada para que solo se vea el punto. Cae último y rebota. */
+  .punto {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(-0.5em -0.5em 65% -0.5em);
+    opacity: 0;
+  }
+  .activo .punto {
+    animation:
+      cae-punto 1000ms linear both,
+      aparece-punto 150ms linear both;
+    animation-delay: calc(var(--n) * 65ms + 700ms);
+  }
+  @keyframes cae-punto {
+    0% {
+      translate: 0 -1.2em;
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    40% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    60% {
+      translate: 0 -0.22em;
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    76% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    88% {
+      translate: 0 -0.06em;
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  @keyframes aparece-punto {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .fondo :global(.fondo__estrella) {
+      width: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .letra,
+    .activo .letra {
+      opacity: 1;
+      translate: none;
+      transition: none;
+    }
+    .punto,
+    .activo .punto {
+      opacity: 1;
+      animation: none;
+    }
+    .fondo__linea,
+    .activo .fondo__linea {
+      clip-path: none;
+      transition: none;
+    }
+    .fondo :global(.fondo__estrella),
+    .activo .fondo :global(.fondo__estrella) {
+      scale: 1;
+      transition: none;
+    }
   }
 </style>

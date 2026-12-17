@@ -1,132 +1,382 @@
 ---
-// Todas las marcas de branding en una grilla que se recorre bajando.
-// La portada de cada tarjeta es el logo; si una marca todavía no tiene logo cargado, se muestra su nombre.
+// Branding: carrusel infinito de portadas cuadradas, como "Animación Carrusel.mp4".
+// La marca del centro queda grande y adelante con su nombre; las de los costados, más chicas
+// y apagadas. Se puede ir a la izquierda o a la derecha sin fin (flechas, teclado, arrastrar,
+// deslizar con el dedo o tocar una marca del costado).
 import { Image } from 'astro:assets';
 import type { Proyecto } from '../lib/proyectos';
-import { tintaPara } from '../lib/proyectos';
 import { url } from '../lib/url';
 
 interface Props {
   proyectos: Proyecto[];
 }
 const { proyectos } = Astro.props;
+const n = proyectos.length;
 ---
 
-<div class="marcas">
-  <p class="marcas__cuenta">{proyectos.length} marcas · Tocá una para ver el proyecto completo</p>
-  <ul class="grilla">
-    {
-      proyectos.map((p, i) => (
-        <li data-aparece style={`--retraso:${(i % 4) * 70}ms`}>
-          <a class="tarjeta" href={url(`trabajos/${p.id}/`)} style={`--marca:${p.data.color}; --sobre-marca:${tintaPara(p)}`}>
-            <span class="tarjeta__logo">
-              {p.data.logos.length > 0 ? (
-                <Image src={p.data.portada} alt={`Logo de ${p.data.nombre}`} widths={[360, 560, 760]} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 31vw, 23vw" />
-              ) : (
-                <span class="tarjeta__nombre-logo">{p.data.nombre}</span>
-              )}
-            </span>
-            <span class="tarjeta__nombre">{p.data.nombre}</span>
-            {p.data.rubro && <span class="tarjeta__rubro">{p.data.rubro}</span>}
-          </a>
-        </li>
-      ))
-    }
-  </ul>
+<div class="marcas" data-marcas>
+  <div class="marcas__cabeza">
+    <p class="marcas__cuenta">{n} marcas · Deslizá y tocá una para ver el proyecto completo</p>
+    <p class="marcas__numero" aria-live="polite"><span data-actual>01</span> / {String(n).padStart(2, '0')}</p>
+  </div>
+
+  <div class="escena">
+    <ul class="pista" data-pista aria-label="Marcas de branding" aria-roledescription="carrusel">
+      {
+        proyectos.map((p, i) => (
+          <li class="item" data-item style={`--marca:${p.data.color}`}>
+            <a class="tarjeta" href={url(`trabajos/${p.id}/`)} draggable="false">
+              <Image
+                class="tarjeta__foto"
+                src={p.data.portada}
+                alt={`Branding de ${p.data.nombre}`}
+                widths={[400, 600, 900]}
+                sizes="(max-width: 700px) 72vw, 30vw"
+                loading={i < 4 || i >= n - 2 ? 'eager' : 'lazy'}
+                draggable="false"
+              />
+              <span class="tarjeta__texto">
+                <span class="tarjeta__nombre">{p.data.nombre}</span>
+                {p.data.rubro && <span class="tarjeta__rubro">{p.data.rubro}</span>}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <button class="flechita flechita--prev" type="button" data-prev aria-label="Marca anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+    <button class="flechita flechita--next" type="button" data-next aria-label="Marca siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+  </div>
 </div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-marcas]').forEach((m) => {
+    const pista = m.querySelector<HTMLElement>('[data-pista]')!;
+    const items = [...m.querySelectorAll<HTMLElement>('[data-item]')];
+    const actualTxt = m.querySelector<HTMLElement>('[data-actual]')!;
+    const n = items.length;
+    const LADO = 0.84; // tamaño de las marcas de los costados respecto de la del centro
+    let actual = 0;
+    let arrastre = 0; // px que se está arrastrando ahora
+    const previos = new Array(n).fill(0);
+
+    // Distancia (en marcas) de cada tarjeta a la del centro, entre -n/2 y n/2
+    const desfase = (i: number) => {
+      let o = (((i - actual) % n) + n) % n;
+      if (o > n / 2) o -= n;
+      return o;
+    };
+
+    const medidas = () => {
+      const w = items[0].offsetWidth;
+      const gap = parseFloat(getComputedStyle(m).getPropertyValue('--gap-px')) || 16;
+      return { w, gap, paso: w / 2 + gap + (w * LADO) / 2 };
+    };
+
+    // Posición horizontal del centro de una tarjeta según su desfase (admite decimales al arrastrar)
+    const posicion = (o: number, w: number, gap: number) => {
+      const a = Math.abs(o);
+      const primero = w / 2 + gap + (w * LADO) / 2;
+      const resto = w * LADO + gap;
+      const d = a <= 1 ? a * primero : primero + (a - 1) * resto;
+      return Math.sign(o) * d;
+    };
+
+    const pintar = () => {
+      const { w, gap, paso } = medidas();
+      const corrido = arrastre / paso;
+      items.forEach((it, i) => {
+        const o = desfase(i);
+        const f = o + corrido;
+        const a = Math.abs(f);
+        // Si la tarjeta da la vuelta (pasa de un extremo al otro) no se anima ese salto
+        it.style.transition = Math.abs(o - previos[i]) > 1.5 || arrastre !== 0 ? 'none' : '';
+        previos[i] = o;
+        const escala = 1 - Math.min(a, 1) * (1 - LADO);
+        it.style.transform = `translateX(${posicion(f, w, gap)}px) scale(${escala})`;
+        it.style.opacity = a > 2.6 ? '0' : '1';
+        it.style.zIndex = String(10 - Math.round(a));
+        it.style.setProperty('--apagado', String(Math.min(a, 1)));
+        const centro = o === 0;
+        it.classList.toggle('item--centro', centro);
+        it.setAttribute('aria-hidden', a > 1.5 ? 'true' : 'false');
+        it.querySelector('a')!.tabIndex = centro ? 0 : -1;
+      });
+      actualTxt.textContent = String(actual + 1).padStart(2, '0');
+    };
+
+    const ir = (paso: number) => {
+      actual = (((actual + paso) % n) + n) % n;
+      pintar();
+    };
+
+    m.querySelector('[data-prev]')!.addEventListener('click', () => ir(-1));
+    m.querySelector('[data-next]')!.addEventListener('click', () => ir(1));
+    m.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); ir(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); ir(-1); }
+    });
+
+    // Arrastrar con el mouse o deslizar con el dedo
+    let inicioX = 0, inicioY = 0, activo = false, horizontal: boolean | null = null, movido = false;
+
+    // Tocar una marca del costado la trae al centro (no abre el proyecto)
+    items.forEach((it, i) => {
+      it.querySelector('a')!.addEventListener('click', (e) => {
+        if (movido) { e.preventDefault(); return; }
+        const o = desfase(i);
+        if (o !== 0) { e.preventDefault(); ir(o); }
+      });
+    });
+
+    pista.addEventListener('pointerdown', (e) => {
+      activo = true; horizontal = null; movido = false;
+      inicioX = e.clientX; inicioY = e.clientY;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!activo) return;
+      const dx = e.clientX - inicioX, dy = e.clientY - inicioY;
+      if (horizontal === null && Math.hypot(dx, dy) > 6) horizontal = Math.abs(dx) > Math.abs(dy);
+      if (!horizontal) return;
+      movido = Math.abs(dx) > 6;
+      arrastre = dx;
+      pintar();
+    });
+    const soltar = () => {
+      if (!activo) return;
+      activo = false;
+      if (!horizontal) { arrastre = 0; return; }
+      const { paso } = medidas();
+      const pasos = Math.round(-arrastre / paso) || (Math.abs(arrastre) > 40 ? -Math.sign(arrastre) : 0);
+      arrastre = 0;
+      requestAnimationFrame(() => ir(pasos));
+      setTimeout(() => (movido = false), 50);
+    };
+    addEventListener('pointerup', soltar);
+    addEventListener('pointercancel', soltar);
+
+    // Trackpad: deslizar con dos dedos hacia los costados
+    let acumulado = 0, espera = 0;
+    pista.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (Date.now() < espera) return;
+      acumulado += e.deltaX;
+      if (Math.abs(acumulado) > 40) {
+        ir(Math.sign(acumulado));
+        acumulado = 0;
+        espera = Date.now() + 450;
+      }
+    }, { passive: false });
+
+    addEventListener('resize', pintar);
+    pintar();
+    m.classList.add('listo');
+  });
+</script>
 
 <style>
   .marcas {
-    padding: var(--s5) var(--margen) var(--s6);
+    --gap-px: 18;
+    --lado: clamp(14rem, 28vw, 30rem); /* tamaño de la marca del centro */
+    padding: var(--s5) 0 var(--s6);
+    overflow: hidden;
+  }
+  .marcas__cabeza {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 var(--margen) var(--s4);
   }
   .marcas__cuenta {
-    margin-bottom: var(--s4);
     font-size: 0.95rem;
     color: var(--tinta-suave);
   }
-  .grilla {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(2rem, 3.5vw, 3.25rem) clamp(1rem, 2vw, 1.75rem);
+  .marcas__numero {
+    flex: none;
+    font-family: var(--titulos);
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--tinta-suave);
+  }
+  .marcas__numero span {
+    color: var(--tinta);
+  }
+
+  /* Escena: la marca del centro fija y las demás alrededor */
+  .escena {
+    position: relative;
+    height: var(--lado);
+  }
+  .pista {
+    position: relative;
+    height: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+  .pista:active {
+    cursor: grabbing;
+  }
+  .item {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--lado);
+    margin-left: calc(var(--lado) / -2);
+    aspect-ratio: 1;
+    opacity: 0;
+    transition:
+      transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 400ms ease-out;
+  }
+  .listo .item {
+    opacity: 1;
   }
 
   .tarjeta {
-    display: grid;
-    text-decoration: none;
-  }
-  .tarjeta__logo {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    border-radius: clamp(16px, 1.8vw, 26px);
+    position: relative;
+    display: block;
+    height: 100%;
+    border-radius: 12px;
     overflow: hidden;
     background: var(--marca);
-    color: var(--sobre-marca);
-    box-shadow:
-      0 0 0 1px rgb(20 18 16 / 0.07),
-      0 14px 30px -18px rgb(20 18 16 / 0.35);
-    transition:
-      transform 450ms var(--ease-out),
-      box-shadow 450ms ease-out;
+    text-decoration: none;
+    -webkit-user-drag: none;
   }
-  .tarjeta__logo :global(img) {
+  /* Las de los costados se apagan un poco, como en el video */
+  .tarjeta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--negro);
+    opacity: calc(var(--apagado, 0) * 0.42);
+    transition: opacity 500ms ease-out;
+    pointer-events: none;
+  }
+  .item--centro .tarjeta {
+    box-shadow: 0 1.5rem 3rem -1.5rem rgb(13 12 11 / 0.45);
+  }
+  .tarjeta :global(.tarjeta__foto) {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    pointer-events: none;
     transition: transform 700ms var(--ease-out);
   }
-  .tarjeta__nombre-logo {
-    padding: 1rem;
-    text-align: center;
-    font-family: var(--titulos);
-    font-size: clamp(1.8rem, 3vw, 2.8rem);
-    font-weight: 700;
-    line-height: 0.95;
+
+  /* Nombre: solo en la marca del centro, abajo a la izquierda */
+  .tarjeta__texto {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 1;
+    display: grid;
+    gap: 0.15rem;
+    padding: 3.5rem 1.2rem 1.1rem;
+    background: linear-gradient(to top, rgb(13 12 11 / 0.62), rgb(13 12 11 / 0));
+    color: var(--crema);
+    opacity: 0;
+    translate: 0 8px;
+    transition:
+      opacity 300ms ease-out,
+      translate 400ms var(--ease-out);
+  }
+  .item--centro .tarjeta__texto {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 250ms;
   }
   .tarjeta__nombre {
-    margin-top: 0.9rem;
-    font-family: var(--titulos);
-    font-size: clamp(1.35rem, 1.7vw, 1.7rem);
-    font-weight: 700;
-    line-height: 1;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.2;
   }
   .tarjeta__rubro {
-    margin-top: 0.25rem;
-    font-size: 0.88rem;
-    color: var(--tinta-suave);
-  }
-  .tarjeta:active .tarjeta__logo {
-    transform: scale(0.98);
+    font-size: 0.85rem;
+    opacity: 0.85;
   }
   @media (hover: hover) and (pointer: fine) {
-    .tarjeta:hover .tarjeta__logo {
-      transform: translateY(-6px);
-      box-shadow:
-        0 0 0 1px rgb(20 18 16 / 0.07),
-        0 26px 44px -20px rgb(20 18 16 / 0.45);
-    }
-    .tarjeta:hover .tarjeta__logo :global(img) {
+    .item--centro .tarjeta:hover :global(.tarjeta__foto) {
       transform: scale(1.04);
     }
   }
 
-  @media (max-width: 1100px) {
-    .grilla {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Flechas a los costados de la marca del centro */
+  .flechita {
+    position: absolute;
+    top: 50%;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--crema);
+    color: var(--tinta);
+    box-shadow: 0 0.4rem 1.2rem rgb(13 12 11 / 0.18);
+    cursor: pointer;
+    translate: 0 -50%;
+    transition:
+      background-color 200ms ease-out,
+      transform 160ms ease-out;
+  }
+  .flechita--prev {
+    left: calc(50% - var(--lado) / 2 - 1.6rem);
+  }
+  .flechita--next {
+    right: calc(50% - var(--lado) / 2 - 1.6rem);
+  }
+  .flechita svg {
+    width: 1.2rem;
+  }
+  .flechita:active {
+    transform: scale(0.94);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .flechita:hover {
+      background: #fff;
     }
   }
+
+  /* Celular: la marca del centro grande y se asoman las de los costados */
   @media (max-width: 700px) {
-    .grilla {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .marcas {
+      --lado: 68vw;
+      --gap-px: 10;
+    }
+    .flechita {
+      width: 2.6rem;
+      height: 2.6rem;
+    }
+    .flechita--prev {
+      left: calc(50% - var(--lado) / 2 - 1.1rem);
+    }
+    .flechita--next {
+      right: calc(50% - var(--lado) / 2 - 1.1rem);
+    }
+    .tarjeta__texto {
+      padding: 3rem 1rem 0.9rem;
     }
   }
+
   @media (prefers-reduced-motion: reduce) {
-    .tarjeta__logo,
-    .tarjeta__logo :global(img) {
-      transition: none;
+    .item,
+    .tarjeta::after,
+    .tarjeta :global(.tarjeta__foto),
+    .tarjeta__texto {
+      transition: none !important;
     }
   }
 </style>
