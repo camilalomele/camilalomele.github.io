@@ -8,13 +8,15 @@ import Destello from './Destello.astro';
 
 interface Props {
   id: string;
-  numero: string;
+  /** Solo las secciones del portfolio (01, 02, 03) llevan número */
+  numero?: string;
   titulo: string;
 }
 const { id, numero, titulo } = Astro.props;
+const completo = numero ? `${numero} ${titulo}` : titulo;
 
 // Cada carácter cae por separado; la "i" se arma con una ı sin punto + su punto aparte
-const piezas = [...`${numero} ${titulo}`].map((c, i) => ({ c, i, esI: c === 'i' }));
+const piezas = [...completo].map((c, i) => ({ c, i, esI: c === 'i' }));
 const ultima = piezas.length - 1;
 
 // Onda de fondo (viewBox 0 0 1200 300). Las estrellas van sobre dos de sus puntos.
@@ -33,7 +35,7 @@ const estrellas = [
     {estrellas.map((e) => <Destello class="fondo__estrella" style={`left:${e.x}%; top:${e.y}%; --k:${e.k}`} />)}
   </div>
 
-  <h2 id={`titulo-${id}`} class="titulo" aria-label={`${numero} ${titulo}`}>
+  <h2 id={`titulo-${id}`} class="titulo" aria-label={completo}>
     <span class="linea" aria-hidden="true">
       {
         piezas.map((p) =>
@@ -190,6 +192,10 @@ const estrellas = [
   }
 
   @media (max-width: 700px) {
+    /* Al llegar desde un link, que la barra del menú no tape el título */
+    .divisor {
+      scroll-margin-top: 3rem;
+    }
     .fondo :global(.fondo__estrella) {
       width: 1.5rem;
     }

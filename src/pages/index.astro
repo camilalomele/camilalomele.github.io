@@ -1,12 +1,13 @@
 ---
 // Home: sigue el orden de "Estilo - Portfolio actual"
-// Portada · Sobre mí · Contenidos · 01 Branding · 02 Social Media · 03 Edición de videos · Contacto (pie)
+// Portada · Sobre mí · Contenidos · 01 Branding · 02 Social Media · 03 Edición de videos · Reseñas · Contacto (pie)
 import Base from '../layouts/Base.astro';
 import Portada from '../components/Portada.astro';
 import SobreMi from '../components/SobreMi.astro';
 import Divisor from '../components/Divisor.astro';
 import Contenidos from '../components/Contenidos.astro';
 import Videos from '../components/Videos.astro';
+import Resenas from '../components/Resenas.astro';
 import GrillaMarcas from '../components/GrillaMarcas.astro';
 import LaminasRrss from '../components/LaminasRrss.astro';
 import { todosLosProyectos, deSeccion, SECCIONES } from '../lib/proyectos';
@@ -44,4 +45,8 @@ const grupos = [
   <!-- 03 Edición de videos -->
   <Divisor id="video" numero="03" titulo="Videos" />
   <Videos />
+
+  <!-- Reseñas -->
+  <Divisor id="resenas" titulo="Reseñas" />
+  <Resenas />
 </Base>

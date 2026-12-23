@@ -1,0 +1,445 @@
+---
+// Reseñas de clientes: carrusel infinito de tarjetas apenas inclinadas. Al aparecer se reparten como
+// un mazo de cartas; cada tarjeta que entra en pantalla prende sus cinco estrellas una por una.
+// Se mueve con las flechas, con el teclado, arrastrando o deslizando con el dedo. La ruedita baja la página.
+import { resenas } from '../data/resenas';
+import { url } from '../lib/url';
+
+// Inclinación y altura de cada tarjeta, para que la fila no quede pareja
+const poses = [
+  { r: -1.5, y: 22 },
+  { r: -4, y: -12 },
+  { r: 2.5, y: 24 },
+  { r: 1, y: -10 },
+  { r: 3, y: 8 },
+  { r: -2.5, y: 30 },
+  { r: 2, y: -2 },
+];
+---
+
+<section class="resenas" aria-labelledby="titulo-resenas" data-resenas>
+  <ul class="mazo" aria-roledescription="carrusel" data-mazo>
+    {
+      resenas.map((r, i) => (
+        <li class="hueco" style={`--r:${poses[i % 7].r}deg; --y:${poses[i % 7].y}px`} data-resena>
+          <article class:list={['resena', i % 2 === 1 && 'resena--negra', i === resenas.length - 1 && i % 2 === 0 && 'resena--linea']}>
+            <div class="resena__arriba">
+              <span class="estrellas" role="img" aria-label="5 de 5 estrellas">
+                {[0, 1, 2, 3, 4].map((e) => (
+                  <svg viewBox="0 0 24 24" style={`--e:${e}`} aria-hidden="true">
+                    <path
+                      d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z"
+                      fill="currentColor"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                ))}
+              </span>
+              {r.proyecto && (
+                <a class="resena__link" href={url(`trabajos/${r.proyecto}/`)} aria-label={`Ver el proyecto de ${r.marca}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 18 18 6M8 6h10v10" fill="none" stroke="currentColor" stroke-width="2.6" />
+                  </svg>
+                </a>
+              )}
+            </div>
+            <blockquote class="resena__texto">“{r.texto}”</blockquote>
+            <footer class="resena__pie">
+              <h3 class="resena__marca">{r.marca}</h3>
+              <p class="resena__quien">{r.quien}</p>
+              {r.internacional && <p class="resena__sello">Cliente internacional</p>}
+            </footer>
+          </article>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="flechas">
+    <button class="flechita" type="button" data-paso="-1" aria-label="Reseña anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+    <button class="flechita" type="button" data-paso="1" aria-label="Reseña siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+  </div>
+</section>
+
+<script>
+  const seccion = document.querySelector<HTMLElement>('[data-resenas]');
+  const mazo = seccion?.querySelector<HTMLElement>('[data-mazo]');
+  if (seccion && mazo) {
+    const tarjetas = [...mazo.querySelectorAll<HTMLElement>('[data-resena]')];
+    const n = tarjetas.length;
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+    let paso = 1; // distancia entre tarjetas
+    let limite = 1; // hasta qué distancia del centro se ve una tarjeta
+    let pos = 0;
+    let destino = 0; // suma o resta sin límite
+    let raf = 0;
+    let antes = 0;
+
+    // Lugar de cada tarjeta respecto del centro, siempre por el camino más corto: así da la vuelta
+    const lugar = (i: number) => {
+      const o = (((i - pos) % n) + n) % n;
+      return o > n / 2 ? o - n : o;
+    };
+    const dibujar = () =>
+      tarjetas.forEach((t, i) => {
+        const o = lugar(i);
+        const seVe = Math.abs(o) < limite;
+        t.style.transform = `translate3d(${o * paso}px, 0, 0)`;
+        if (t.classList.contains('visible') === seVe) return;
+        t.classList.toggle('visible', seVe);
+        t.setAttribute('aria-hidden', String(!seVe));
+        const link = t.querySelector('a');
+        if (link) link.tabIndex = seVe ? 0 : -1;
+      });
+
+    const cuadro = (t: number) => {
+      const dt = Math.min(50, t - antes);
+      antes = t;
+      const falta = destino - pos;
+      if (quieto.matches || Math.abs(falta) < 0.001) {
+        pos = destino;
+        raf = 0;
+        dibujar();
+        return;
+      }
+      pos += falta * (1 - Math.exp(-dt / 140));
+      dibujar();
+      raf = requestAnimationFrame(cuadro);
+    };
+    const mover = () => {
+      if (raf) return;
+      antes = performance.now();
+      raf = requestAnimationFrame(cuadro);
+    };
+    const ir = (pasos: number) => {
+      destino = Math.round(destino) + pasos;
+      mover();
+    };
+
+    seccion.querySelectorAll<HTMLButtonElement>('[data-paso]').forEach((b) =>
+      b.addEventListener('click', () => ir(Number(b.dataset.paso))),
+    );
+    seccion.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); ir(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); ir(-1); }
+    });
+
+    // Arrastrar con el mouse o deslizar con el dedo
+    let activo = false, movido = false;
+    let horizontal: boolean | null = null;
+    let x0 = 0, y0 = 0, base = 0;
+    mazo.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      activo = true; movido = false; horizontal = null;
+      x0 = e.clientX; y0 = e.clientY; base = destino;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!activo) return;
+      const dx = e.clientX - x0;
+      if (horizontal === null && Math.hypot(dx, e.clientY - y0) > 6) horizontal = Math.abs(dx) > Math.abs(e.clientY - y0);
+      if (!horizontal) return;
+      movido = true;
+      destino = base - dx / paso;
+      mover();
+    });
+    const soltar = (e: PointerEvent) => {
+      if (!activo) return;
+      activo = false;
+      if (!horizontal) return;
+      const dx = e.type === 'pointerup' ? e.clientX - x0 : 0;
+      const pasos = Math.round(-dx / paso) || (Math.abs(dx) > 40 ? -Math.sign(dx) : 0);
+      destino = base + pasos;
+      mover();
+    };
+    addEventListener('pointerup', soltar);
+    addEventListener('pointercancel', soltar);
+    mazo.addEventListener('click', (e) => { if (movido) e.preventDefault(); }, true);
+    mazo.addEventListener('dragstart', (e) => e.preventDefault());
+
+    const medir = () => {
+      const w = tarjetas[0].offsetWidth;
+      paso = w + parseFloat(getComputedStyle(mazo).columnGap || '0');
+      limite = (mazo.offsetWidth / 2 + w / 2) / paso;
+      // Mazo inicial: todas parten del centro, y las de más afuera salen después
+      tarjetas.forEach((t, i) => {
+        const o = lugar(i);
+        t.style.setProperty('--dx', `${-o * paso}px`);
+        t.style.setProperty('--d', `${Math.round(Math.abs(o)) * 110}ms`);
+      });
+      dibujar();
+    };
+    new ResizeObserver(medir).observe(mazo);
+
+    let reparto = 0;
+    new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          seccion.classList.add('activo');
+          reparto = window.setTimeout(() => seccion.classList.add('repartido'), 1700);
+        } else if (e.boundingClientRect.top > 0) {
+          clearTimeout(reparto);
+          seccion.classList.remove('activo', 'repartido'); // se rearma si quedó abajo
+        }
+      },
+      { threshold: 0.3 },
+    ).observe(mazo);
+  }
+</script>
+
+<style>
+  .resenas {
+    --ancho-r: clamp(17rem, 22vw, max(22rem, 17.5vw));
+    padding: clamp(3.5rem, 6vw, 5.5rem) 0 clamp(5rem, 8vw, 7rem);
+    overflow: hidden;
+    background: var(--crema);
+  }
+  /* Todas las tarjetas en la misma celda; el script las reparte a los costados */
+  .mazo {
+    display: grid;
+    justify-items: center;
+    column-gap: clamp(0.9rem, 1.4vw, 1.5rem);
+    margin: 0;
+    padding: 2.5rem 0 4.5rem;
+    list-style: none;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .mazo:active {
+    cursor: grabbing;
+  }
+  .hueco {
+    display: grid;
+    grid-area: 1 / 1;
+    width: var(--ancho-r);
+    will-change: transform;
+  }
+  :global(.js) .hueco:not(.visible) {
+    visibility: hidden;
+  }
+
+  .resena {
+    display: flex;
+    flex-direction: column;
+    min-height: clamp(20rem, 25vw, 25rem);
+    padding: clamp(1.4rem, 1.8vw, 2rem);
+    border-radius: clamp(22px, 2.2vw, 34px);
+    background: #e9e6d8;
+    color: var(--tinta);
+    rotate: var(--r);
+    translate: 0 var(--y);
+  }
+  .resena--negra {
+    background: var(--negro);
+    color: var(--crema);
+  }
+  /* Son siete: la última va en crema con borde, para que nunca queden dos iguales pegadas */
+  .resena--linea {
+    background: var(--crema);
+    box-shadow: inset 0 0 0 1.5px var(--tinta);
+  }
+  .resena__arriba {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .estrellas {
+    display: flex;
+    gap: 0.2rem;
+  }
+  .estrellas svg {
+    width: 1.45rem;
+  }
+  .resena__link {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0 -0.6rem 0 0;
+    border-radius: 50%;
+  }
+  .resena__link svg {
+    width: 1.7rem;
+    transition: translate 250ms var(--ease-out);
+  }
+  .resena__texto {
+    margin: 1.4rem 0 2rem;
+    font-size: clamp(1rem, 1.2vw, 1.2rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .resena__pie {
+    margin-top: auto;
+  }
+  .resena__marca {
+    font-size: clamp(1.8rem, 2.4vw, 2.5rem);
+    line-height: 1;
+  }
+  .resena__quien {
+    margin-top: 0.4rem;
+    font-size: 0.95rem;
+  }
+  .resena__sello {
+    display: inline-block;
+    margin-top: 0.8rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  /* Entrada: salen de un mazo en el centro y se reparten */
+  :global(.js) .resena {
+    opacity: 0;
+    translate: var(--dx, 0) 7rem;
+    rotate: calc(var(--r) * -3);
+    scale: 0.86;
+  }
+  :global(.js) .activo .resena {
+    opacity: 1;
+    translate: 0 var(--y);
+    rotate: var(--r);
+    scale: 1;
+    transition:
+      opacity 350ms ease-out var(--d, 0ms),
+      translate 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms),
+      rotate 1200ms cubic-bezier(0.34, 1.35, 0.64, 1) var(--d, 0ms),
+      scale 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms);
+  }
+  /* Estrellas: giran y aparecen una por una cuando la tarjeta ya llegó */
+  :global(.js) .estrellas svg {
+    opacity: 0;
+    scale: 0;
+    rotate: -140deg;
+  }
+  :global(.js) .activo .visible .estrellas svg {
+    animation: prende 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(var(--d, 0ms) + 600ms + var(--e) * 110ms);
+  }
+  /* Ya repartidas: la que entra por un costado prende las estrellas enseguida */
+  :global(.js) .repartido .hueco {
+    --d: -350ms !important;
+  }
+  @keyframes prende {
+    from {
+      opacity: 0;
+      scale: 0;
+      rotate: -140deg;
+    }
+    35% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+    }
+  }
+
+  .flechas {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+  .flechita {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid rgb(20 18 16 / 0.3);
+    border-radius: 50%;
+    background: none;
+    color: var(--tinta);
+    cursor: pointer;
+    transition: background-color 200ms ease-out;
+  }
+  .flechita svg {
+    width: 1.2rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .flechita:hover {
+      background: rgb(20 18 16 / 0.07);
+    }
+  }
+
+  /* Al pasar el mouse la tarjeta se endereza, sube y las estrellas hacen una ola */
+  @media (hover: hover) and (pointer: fine) {
+    .hueco:hover {
+      z-index: 1;
+    }
+    :global(.js) .activo .hueco:hover .resena {
+      rotate: 0deg;
+      translate: 0 calc(var(--y) - 10px);
+      transition:
+        rotate 450ms var(--ease-out),
+        translate 450ms var(--ease-out);
+    }
+    .hueco:hover .estrellas path {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ola 520ms ease-in-out calc(var(--e) * 70ms) both;
+    }
+    .resena__link:hover svg {
+      translate: 3px -3px;
+    }
+  }
+  @keyframes ola {
+    0%,
+    100% {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+      translate: 0 0;
+    }
+    45% {
+      opacity: 1;
+      scale: 1.2;
+      rotate: 36deg;
+      translate: 0 -5px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .resenas {
+      --ancho-r: 78vw;
+    }
+    .resena {
+      min-height: 25rem;
+      padding: 1.5rem;
+      border-radius: 26px;
+    }
+    .estrellas svg { width: 1.6rem; }
+    .resena__texto { font-size: 1.08rem; }
+    .resena__marca { font-size: 2.1rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .resena,
+    :global(.js) .activo .resena {
+      opacity: 1;
+      translate: 0 var(--y);
+      rotate: var(--r);
+      scale: 1;
+      transition: none;
+    }
+    :global(.js) .estrellas svg,
+    :global(.js) .activo .visible .estrellas svg {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+      animation: none;
+    }
+    .hueco:hover .estrellas path {
+      animation: none;
+    }
+  }
+</style>

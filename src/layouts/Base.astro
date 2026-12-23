@@ -18,6 +18,7 @@ const ruta = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, 
 const links = [
   { href: url('#sobre-mi'), texto: 'Sobre mí', activo: ruta.startsWith('/sobre-mi') },
   { href: url('trabajos/'), texto: 'Trabajos', activo: ruta.startsWith('/trabajos') },
+  { href: url('#resenas'), texto: 'Reseñas', activo: false },
 ];
 const disciplinas = ['Branding', 'Identidades corporativas', 'Social media', 'Paid media', 'Contenido'];
 ---
@@ -119,6 +120,7 @@ const disciplinas = ['Branding', 'Identidades corporativas', 'Social media', 'Pa
           <ul>
             <li><a href={url('#sobre-mi')}>Sobre mí</a></li>
             <li><a href={url('trabajos/')}>Trabajos</a></li>
+            <li><a href={url('#resenas')}>Reseñas</a></li>
             <li><a href="#contacto">Contacto</a></li>
           </ul>
         </div>
