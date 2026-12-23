@@ -1,8 +1,12 @@
 ---
-// Social Media: cada lámina ocupa la pantalla, borde a borde, y lleva al Instagram de la marca.
+// Social Media: las marcas cargadas en data/redes.ts van con el formato nuevo (primera página
+// animada + celular con flechas); el resto, con su lámina a pantalla completa que lleva a Instagram.
 import { Image } from 'astro:assets';
 import type { Proyecto } from '../lib/proyectos';
 import { url } from '../lib/url';
+import { redes } from '../data/redes';
+import RedesPresentacion from './RedesPresentacion.astro';
+import RedesCelular from './RedesCelular.astro';
 
 interface Props {
   proyectos: Proyecto[];
@@ -12,7 +16,12 @@ const { proyectos } = Astro.props;
 
 <section class="laminas" aria-label="Proyectos de diseño de redes sociales">
   {
-    proyectos.map((p) => (
+    proyectos.map((p) => redes[p.id] ? (
+      <article class="marca-redes">
+        <RedesPresentacion marca={redes[p.id]} nombre={p.data.nombre} cuenta={p.data.cuenta} />
+        <RedesCelular marca={redes[p.id]} nombre={p.data.nombre} cuenta={p.data.cuenta} />
+      </article>
+    ) : (
       <article class="lamina" data-aparece>
         <a
           class="lamina__imagen"
@@ -29,8 +38,12 @@ const { proyectos } = Astro.props;
 </section>
 
 <style>
+  .marca-redes {
+    min-width: 0;
+  }
   .laminas {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .lamina {
     display: grid;
@@ -38,6 +51,7 @@ const { proyectos } = Astro.props;
     min-height: 100svh;
     background: var(--crema);
   }
+  .marca-redes + .lamina,
   .lamina + .lamina {
     border-top: 1px solid var(--linea);
   }

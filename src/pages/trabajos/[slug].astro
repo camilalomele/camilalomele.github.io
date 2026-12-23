@@ -3,7 +3,9 @@ import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Flecha from '../../components/Flecha.astro';
-import Destello from '../../components/Destello.astro';
+import Siguiente from '../../components/Siguiente.astro';
+import CasoRedes from '../../components/CasoRedes.astro';
+import { redes } from '../../data/redes';
 import { tipos } from '../../data/sitio';
 import { todosLosProyectos, tintaPara, type Proyecto } from '../../lib/proyectos';
 import { url } from '../../lib/url';
@@ -23,6 +25,8 @@ interface Props {
 const { p, siguiente } = Astro.props;
 const d = p.data;
 const tinta = tintaPara(p);
+// Marcas que son solo de Social Media: su página es directamente el caso de redes
+const soloRedes = redes[p.id] && !d.tipos.includes('branding');
 const { Content } = await render(p);
 
 // Desafío / Solución aparecen recién cuando escribas el texto en el index.md
@@ -37,7 +41,12 @@ const piezas = laminaPrincipal ? d.piezas : d.piezas.slice(1);
 <Base titulo={d.nombre} descripcion={d.resumen || `${d.nombre}: proyecto de ${d.tipos.map((t) => tipos[t].largo.toLowerCase()).join(', ')} por Camila Lomele.`}>
   <article class="caso" style={`--marca:${d.color}; --sobre-marca:${tinta}`}>
     {
-      d.paginas.length > 0 ? (
+      soloRedes ? (
+        <>
+          <h1 class="oculto">{d.nombre}</h1>
+          <CasoRedes p={p} />
+        </>
+      ) : d.paginas.length > 0 ? (
         <>
           {/* Presentación con las láminas del portfolio, a todo el ancho */}
           <h1 class="oculto">{d.nombre}</h1>
@@ -158,17 +167,7 @@ const piezas = laminaPrincipal ? d.piezas : d.piezas.slice(1);
       )
     }
 
-    <!-- Siguiente proyecto -->
-    <nav class="siguiente" aria-label="Siguiente proyecto" style={`--marca-sig:${siguiente.data.color}; --sobre-sig:${tintaPara(siguiente)}`}>
-      <a class="contenedor siguiente__link" href={url(`trabajos/${siguiente.id}/`)}>
-        <span class="siguiente__rotulo">Siguiente proyecto</span>
-        <span class="display siguiente__nombre">
-          {siguiente.data.nombre}
-          <Flecha direccion="derecha" class="siguiente__flecha" />
-        </span>
-        <Destello class="siguiente__destello" semilla={5} />
-      </a>
-    </nav>
+    <Siguiente proyecto={siguiente} />
   </article>
 </Base>
 
@@ -350,53 +349,6 @@ const piezas = laminaPrincipal ? d.piezas : d.piezas.slice(1);
     width: 100%;
   }
 
-  /* Siguiente proyecto */
-  .siguiente {
-    margin-top: var(--s6);
-    background: var(--marca-sig);
-    color: var(--sobre-sig);
-  }
-  .siguiente__link {
-    position: relative;
-    display: grid;
-    gap: 0.8rem;
-    padding-block: clamp(4rem, 9vw, 7rem);
-    text-decoration: none;
-  }
-  .siguiente__rotulo {
-    font-weight: 600;
-    font-size: 0.95rem;
-    letter-spacing: 0.12em;
-  }
-  .siguiente__nombre {
-    display: flex;
-    align-items: center;
-    gap: 0.3em;
-    font-size: clamp(3rem, 9vw, 8rem);
-    overflow-wrap: anywhere;
-  }
-  .siguiente__nombre :global(.siguiente__flecha) {
-    flex: none;
-    width: 0.6em;
-    transition: translate 300ms var(--ease-out);
-  }
-  .siguiente__link :global(.siguiente__destello) {
-    position: absolute;
-    top: 50%;
-    right: var(--margen);
-    width: clamp(4rem, 9vw, 8rem);
-    translate: 0 -50%;
-    transition: rotate 700ms var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .siguiente__link:hover :global(.siguiente__flecha) {
-      translate: 0.15em 0;
-    }
-    .siguiente__link:hover :global(.siguiente__destello) {
-      rotate: 90deg;
-    }
-  }
-
   @media (max-width: 860px) {
     .cabecera__grilla,
     .relato {
@@ -404,9 +356,6 @@ const piezas = laminaPrincipal ? d.piezas : d.piezas.slice(1);
     }
     .logos {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .siguiente__link :global(.siguiente__destello) {
-      display: none;
     }
   }
   @media (max-width: 560px) {

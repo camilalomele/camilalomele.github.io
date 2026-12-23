@@ -1,0 +1,16 @@
+---
+// Caso de Social Media de una marca: las mismas dos pantallas que en la home.
+import RedesPresentacion from './RedesPresentacion.astro';
+import RedesCelular from './RedesCelular.astro';
+import { redes } from '../data/redes';
+import type { Proyecto } from '../lib/proyectos';
+
+interface Props {
+  p: Proyecto;
+}
+const { p } = Astro.props;
+const { nombre, cuenta } = p.data;
+---
+
+<RedesPresentacion marca={redes[p.id]} nombre={nombre} cuenta={cuenta} />
+<RedesCelular marca={redes[p.id]} nombre={nombre} cuenta={cuenta} />

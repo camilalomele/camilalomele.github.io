@@ -44,7 +44,7 @@ const filas = [
             <h2 id={`t-${f.id}`} class="fila__titulo">{f.nombre}</h2>
             <span class="fila__n">{f.proyectos.length + (f.videos?.length ?? 0)}</span>
           </div>
-          <Carrusel proyectos={f.proyectos} videos={f.videos} imagen={f.imagen} etiqueta={f.nombre} carga={i === 0 ? 'eager' : 'lazy'} />
+          <Carrusel proyectos={f.proyectos} videos={f.videos} imagen={f.imagen} etiqueta={f.nombre} redesSociales={f.id === 'social-media'} carga={i === 0 ? 'eager' : 'lazy'} />
         </section>
       ))
     }

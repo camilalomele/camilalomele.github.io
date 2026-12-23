@@ -50,9 +50,8 @@ export function porRubro(lista: Proyecto[]) {
   return [...grupos, otros].filter((g) => g.proyectos.length > 0);
 }
 
-/** Imagen de tapa para las tarjetas: una pieza real del proyecto, si hay */
-// Portada de cada marca: el logo si lo tiene; si no, la primera pieza
-export const tapa = (p: Proyecto) => (p.data.logos.length ? p.data.portada : p.data.piezas[0] ?? p.data.laminas[0] ?? p.data.portada);
+/** Imagen de tapa para las tarjetas de Trabajos */
+export const tapa = (p: Proyecto) => p.data.portada;
 
 /** Secciones del portfolio: 01 Branding · 02 Social Media · 03 Edición de videos */
 export const SECCIONES = [

@@ -1,0 +1,413 @@
+---
+// Social Media · segunda página de cada marca: el celular en el centro y todos los slides de los
+// carruseles pasando por atrás y por su pantalla. Se mueve solo con las flechas (la ruedita baja la
+// página) y gira sin fin, así siempre se puede ir para los dos lados.
+import { Image } from 'astro:assets';
+import type { MarcaRedes } from '../data/redes';
+
+interface Props {
+  marca: MarcaRedes;
+  nombre: string;
+  cuenta?: string | null;
+}
+const { marca, nombre, cuenta } = Astro.props;
+const usuario = cuenta?.replace('@', '') ?? nombre;
+// Copias decorativas en las puntas, para que siempre haya posteos a los dos lados del celular
+const juntar = (grupos: typeof marca.carruseles) => {
+  let n = 0;
+  return grupos.filter((g) => n < 5 && (n += g.length));
+};
+const antes = juntar([...marca.carruseles].reverse()).reverse();
+const despues = juntar(marca.carruseles);
+---
+
+<section class="recorrido" aria-label={`Carruseles y posteos de ${nombre}`} data-recorrido>
+    <p class="aviso">¡Deslizá para ver todos los carruseles y posteos!</p>
+
+    <div class="tira" data-tira>
+      {antes.map((g) => (
+        <div class="carru" aria-hidden="true">
+          {g.map((s) => <Image class="slide" src={s} alt="" widths={[360, 640, 960]} sizes="(max-width: 760px) 62vw, 34vh" loading="lazy" draggable="false" />)}
+        </div>
+      ))}
+      {
+        marca.carruseles.map((slides, c) => (
+          <div class="carru" data-carru>
+            {slides.map((s, i) => (
+              <Image
+                class="slide"
+                src={s}
+                alt={slides.length > 1 ? `${nombre}, carrusel ${c + 1}, slide ${i + 1}` : `${nombre}, posteo`}
+                widths={[360, 640, 960]}
+                sizes="(max-width: 760px) 62vw, 34vh"
+                loading="lazy"
+                draggable="false"
+                data-slide
+              />
+            ))}
+          </div>
+        ))
+      }
+      {despues.map((g) => (
+        <div class="carru" aria-hidden="true" data-despues>
+          {g.map((s) => <Image class="slide" src={s} alt="" widths={[360, 640, 960]} sizes="(max-width: 760px) 62vw, 34vh" loading="lazy" draggable="false" />)}
+        </div>
+      ))}
+    </div>
+
+    <div class:list={['cel', !marca.historia && 'cel--sin-historia']} aria-hidden="true">
+      <i class="cel__boton cel__boton--1"></i><i class="cel__boton cel__boton--2"></i><i class="cel__boton cel__boton--3"></i>
+      <div class="cel__pantalla">
+        <div class="cel__arriba">
+          <div class="cel__estado">
+            <b>{marca.hora}</b>
+            <span>
+              <svg viewBox="0 0 18 12"><path d="M0 8h3v4H0zM5 5.5h3V12H5zM10 3h3v9h-3z" fill="currentColor" /><path d="M15 0h3v12h-3z" fill="currentColor" opacity=".3" /></svg>
+              <svg viewBox="0 0 16 12"><path d="M8 9.2 10 11.4 8 12 6 11.4zM1 4.2a10 10 0 0 1 14 0M3.6 7a6.2 6.2 0 0 1 8.8 0M6 9.6a2.8 2.8 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="1.9" /></svg>
+              <em>{marca.bateria}</em>
+            </span>
+          </div>
+          <div class="cel__titulo">
+            <svg viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span><b>Publicaciones</b>{usuario}</span>
+            {marca.seguir && <em>Seguir</em>}
+          </div>
+          <div class="cel__perfil">
+            <span class="cel__avatar"><Image src={marca.avatar} alt="" densities={[1]} /></span>
+            <span><b>{usuario}</b>{marca.lugar}</span>
+            <svg viewBox="0 0 16 8"><path d="M1 1h14M5 7h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </div>
+        </div>
+        <div class="cel__posteo"></div>
+        <div class="cel__abajo">
+          <div class="cel__puntos" data-puntos></div>
+          <div class="cel__iconos">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5S3 15.4 3 8.9A4.9 4.9 0 0 1 12 6a4.9 4.9 0 0 1 9 2.9c0 6.5-9 11.6-9 11.6z" /></svg><b>{marca.meGusta}</b>
+            <svg viewBox="0 0 24 24"><path d="M20.5 20.5 19 16.2A9 9 0 1 0 16 19z" /></svg>{marca.comentarios && <b>{marca.comentarios}</b>}
+            <svg viewBox="0 0 24 24"><path d="M4 13V9a3 3 0 0 1 3-3h7M11 3l3 3-3 3M20 11v4a3 3 0 0 1-3 3h-7M13 21l-3-3 3-3" /></svg>{marca.compartidos && <b>{marca.compartidos}</b>}
+            <svg viewBox="0 0 24 24"><path d="M21 4 3 5l6.5 6L12 20zM9.500 11 21 4" /></svg>{marca.enviados && <b>{marca.enviados}</b>}
+            <svg class="cel__guardar" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-6-7 6z" /></svg>
+          </div>
+          {marca.pie && (
+            <div class="cel__perfil cel__perfil--fin">
+              <span class="cel__avatar"><Image src={marca.avatar} alt="" densities={[1]} /></span>
+              <span><b>{usuario}</b>{marca.pie}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <button class="flecha flecha--izq" type="button" data-paso="-1" aria-label="Slide anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+    <button class="flecha flecha--der" type="button" data-paso="1" aria-label="Slide siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+</section>
+
+<script>
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('[data-recorrido]').forEach((s) => {
+    const tira = s.querySelector<HTMLElement>('[data-tira]')!;
+    const puntos = s.querySelector<HTMLElement>('[data-puntos]')!;
+    const slides = [...s.querySelectorAll<HTMLImageElement>('[data-slide]')];
+    const n = slides.length;
+    // La copia del primer slide que está después del último: ahí se cierra la vuelta
+    const cierre = s.querySelector<HTMLImageElement>('[data-despues] img')!;
+    // De cada slide: a qué carrusel pertenece, qué lugar ocupa y cuántos hay
+    const datos = [...s.querySelectorAll('[data-carru]')].flatMap((c, k) =>
+      [...c.children].map((_, i, todos) => ({ k, i, n: todos.length })),
+    );
+    const vuelta = (x: number) => ((x % n) + n) % n;
+
+    let centros: number[] = [];
+    let destino = 0; // sigue sumando o restando sin límite; se dibuja su equivalente dentro de la vuelta
+    let pos = 0;
+    let activo = -1;
+    let raf = 0;
+    let antes = 0;
+
+    const dibujar = () => {
+      const p = vuelta(pos);
+      const i = Math.min(n - 1, Math.floor(p));
+      const x = centros[i] + (centros[i + 1] - centros[i]) * (p - i);
+      tira.style.transform = `translate3d(${-x}px, -50%, 0)`;
+      const a = vuelta(Math.round(pos));
+      if (a === activo) return;
+      const d = datos[a];
+      // Un posteo suelto no lleva puntos, como en Instagram
+      if (datos[activo]?.k !== d.k) puntos.innerHTML = d.n > 1 ? '<i></i>'.repeat(d.n) : '';
+      [...puntos.children].forEach((e, x) => e.classList.toggle('si', x === d.i));
+      activo = a;
+    };
+
+    const cuadro = (t: number) => {
+      const dt = Math.min(50, t - antes);
+      antes = t;
+      const falta = destino - pos;
+      if (quieto.matches || Math.abs(falta) < 0.0015) {
+        pos = destino;
+        raf = 0;
+        dibujar();
+        return;
+      }
+      pos += falta * (1 - Math.exp(-dt / 130));
+      dibujar();
+      raf = requestAnimationFrame(cuadro);
+    };
+
+    s.querySelectorAll<HTMLButtonElement>('[data-paso]').forEach((b) =>
+      b.addEventListener('click', () => {
+        destino += Number(b.dataset.paso);
+        if (raf) return;
+        antes = performance.now();
+        raf = requestAnimationFrame(cuadro);
+      }),
+    );
+
+    // Las imágenes se cargan todas cuando la sección está por aparecer
+    const cerca = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      tira.querySelectorAll('img').forEach((im) => (im.loading = 'eager'));
+      cerca.disconnect();
+    }, { rootMargin: '100% 0px' });
+    cerca.observe(s);
+
+    new ResizeObserver(() => {
+      centros = [...slides, cierre].map((im) => im.offsetLeft + im.offsetWidth / 2);
+      dibujar();
+    }).observe(s);
+  });
+</script>
+
+<style>
+  .recorrido {
+    --w: min(33svh, 62vw); /* ancho de la pantalla del celular = ancho de cada slide */
+    --u: calc(var(--w) / 282);
+    position: relative;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--crema);
+  }
+
+  /* El posteo del celular queda en el centro exacto del alto; la tira pasa a esa altura */
+  .tira {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    display: flex;
+    gap: calc(var(--u) * 18);
+    will-change: transform;
+    transform: translate3d(calc(var(--w) / -2), -50%, 0);
+  }
+  .carru {
+    display: flex;
+  }
+  .tira :global(.slide) {
+    flex: none;
+    width: var(--w);
+    height: calc(var(--w) * 1.25);
+    object-fit: cover;
+    user-select: none;
+  }
+
+  .aviso {
+    position: absolute;
+    left: var(--margen);
+    top: calc(52% - var(--w) * 0.625 - 3.6rem);
+    margin: 0;
+    font-size: clamp(1rem, 1.3vw, 1.4rem);
+  }
+
+  /* Celular dibujado con CSS: el hueco del posteo es transparente y deja ver la tira */
+  .cel {
+    position: absolute;
+    top: calc(52% - var(--w) * 0.625 - var(--u) * 120);
+    left: 50%;
+    translate: -50% 0;
+    padding: calc(var(--u) * 10);
+    border-radius: calc(var(--u) * 48);
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 2.5) #b9b9bb,
+      inset 0 0 0 calc(var(--u) * 11) #0c0c0d;
+    color: #111;
+    font-size: calc(var(--u) * 10.5);
+    line-height: 1.25;
+    pointer-events: none;
+  }
+  .cel__boton {
+    position: absolute;
+    left: calc(var(--u) * -2.5);
+    width: calc(var(--u) * 3);
+    height: calc(var(--u) * 42);
+    border-radius: 2px 0 0 2px;
+    background: #a3a3a6;
+  }
+  .cel__boton--1 { top: 25%; }
+  .cel__boton--2 { top: 34%; }
+  .cel__boton--3 { left: auto; right: calc(var(--u) * -2.5); top: 28%; height: calc(var(--u) * 66); border-radius: 0 2px 2px 0; }
+  .cel__pantalla {
+    width: var(--w);
+    border-radius: calc(var(--u) * 38);
+    overflow: hidden;
+  }
+  .cel__arriba,
+  .cel__abajo {
+    background: #fff;
+  }
+  .cel__arriba {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--u) * 110);
+  }
+  .cel__posteo {
+    height: calc(var(--w) * 1.25);
+  }
+  .cel__abajo {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--u) * 140);
+  }
+  .cel svg { display: block; }
+  .cel__estado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(var(--u) * 7) calc(var(--u) * 16) 0 calc(var(--u) * 24);
+    font-size: 1.05em;
+  }
+  .cel__estado span { display: flex; align-items: center; gap: calc(var(--u) * 4); }
+  .cel__estado svg { width: calc(var(--u) * 13); }
+  .cel__estado em {
+    padding: 0 calc(var(--u) * 3);
+    border-radius: calc(var(--u) * 3);
+    background: #111;
+    color: #fff;
+    font-size: 0.8em;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .cel__titulo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    text-align: center;
+    font-size: 0.86em;
+  }
+  .cel__titulo svg { position: absolute; left: calc(var(--u) * 15); width: calc(var(--u) * 9); }
+  .cel__titulo em {
+    position: absolute;
+    right: calc(var(--u) * 10);
+    padding: calc(var(--u) * 5) calc(var(--u) * 12);
+    border-radius: calc(var(--u) * 6);
+    background: #eff1f4;
+    font-size: 1.1em;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .cel__titulo b,
+  .cel__perfil b { display: block; font-size: 1.2em; }
+  .cel__perfil {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 6);
+    height: calc(var(--u) * 40);
+    padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 4);
+    font-size: 0.9em;
+  }
+  .cel__perfil > span:not(.cel__avatar) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cel__perfil > svg {
+    flex: none; width: calc(var(--u) * 15); margin-left: auto; }
+  .cel__avatar {
+    flex: none;
+    width: calc(var(--u) * 30);
+    padding: calc(var(--u) * 1.6);
+    border-radius: 50%;
+    background: linear-gradient(45deg, #fdc33c, #e8337c 55%, #a63bd1);
+  }
+  .cel__avatar :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: calc(var(--u) * 1.5) solid #fff;
+    border-radius: 50%;
+  }
+  .cel--sin-historia .cel__avatar { background: #e9e2d3; padding: 1px; }
+  .cel--sin-historia .cel__avatar :global(img) { border: 0; }
+  .cel__puntos {
+    display: flex;
+    justify-content: center;
+    box-sizing: content-box;
+    height: calc(var(--u) * 4.5);
+    gap: calc(var(--u) * 3.5);
+    padding: calc(var(--u) * 8) 0 calc(var(--u) * 6);
+  }
+  .cel__puntos :global(i) {
+    width: calc(var(--u) * 4.5);
+    height: calc(var(--u) * 4.5);
+    border-radius: 50%;
+    background: #d5d5da;
+    transition: background-color 200ms ease-out;
+  }
+  .cel__puntos :global(i.si) { background: #4a5df9; }
+  .cel__iconos {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 4);
+    padding: 0 calc(var(--u) * 6);
+  }
+  .cel__iconos svg {
+    width: calc(var(--u) * 19);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .cel__iconos b { margin-right: calc(var(--u) * 5); font-weight: 500; }
+  .cel__iconos svg + svg:not(.cel__guardar) { margin-left: calc(var(--u) * 5); }
+  .cel__iconos * + svg.cel__guardar { margin-left: auto; }
+  .cel__perfil--fin { margin-top: auto; }
+
+  .flecha {
+    position: absolute;
+    top: 52%;
+    display: grid;
+    place-items: center;
+    width: clamp(2.8rem, 4.2vw, 4.6rem);
+    aspect-ratio: 1;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: rgb(20 18 16 / 0.5);
+    color: #fff;
+    cursor: pointer;
+    translate: 0 -50%;
+    transition: background-color 200ms ease-out, transform 160ms ease-out;
+  }
+  .flecha--izq { left: 2.2vw; }
+  .flecha--der { right: 2.2vw; }
+  .flecha svg { width: 55%; }
+  .flecha:active { transform: scale(0.94); }
+  @media (hover: hover) and (pointer: fine) {
+    .flecha:hover { background: rgb(20 18 16 / 0.8); }
+  }
+
+  @media (max-width: 760px) {
+    .aviso {
+      left: 0;
+      right: 0;
+      top: calc(52% - var(--w) * 0.625 - var(--u) * 120 - 2.4rem);
+      padding-inline: 1rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+  }
+</style>

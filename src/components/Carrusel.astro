@@ -3,6 +3,7 @@
 import { Image } from 'astro:assets';
 import Flecha from './Flecha.astro';
 import { tipos } from '../data/sitio';
+import { rutaRedes } from '../data/redes';
 import { url } from '../lib/url';
 import { tapa, type Proyecto } from '../lib/proyectos';
 
@@ -20,8 +21,10 @@ interface Props {
   /** 'logo': portada con el logo · 'pieza': diseño de redes · 'lamina': lámina del caso (más ancha) */
   imagen?: 'logo' | 'pieza' | 'lamina';
   carga?: 'eager' | 'lazy';
+  /** Fila de Social Media: cada marca abre su página de redes, si la tiene */
+  redesSociales?: boolean;
 }
-const { proyectos = [], videos = [], etiqueta, imagen = 'logo', carga = 'lazy' } = Astro.props;
+const { proyectos = [], videos = [], etiqueta, imagen = 'logo', carga = 'lazy', redesSociales = false } = Astro.props;
 const fotoDe = (p: Proyecto) =>
   imagen === 'lamina' ? (p.data.laminas[0] ?? tapa(p)) : imagen === 'pieza' ? (p.data.piezas[0] ?? p.data.laminas[0] ?? tapa(p)) : tapa(p);
 ---
@@ -31,7 +34,7 @@ const fotoDe = (p: Proyecto) =>
     {
       proyectos.map((p) => (
         <li class="item" data-tipos={p.data.tipos.join(' ')} style={`--marca:${p.data.color}`}>
-          <a class="item__link" href={url(`trabajos/${p.id}/`)}>
+          <a class="item__link" href={url(`trabajos/${p.id}/${redesSociales ? rutaRedes(p) : ''}`)}>
             <Image
               src={fotoDe(p)}
               alt=""

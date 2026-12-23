@@ -1,0 +1,214 @@
+---
+// Social Media · primera página de cada marca: logo y texto a la izquierda; a la derecha, el
+// celular sube y los posteos salen de atrás. Después quedan flotando apenas.
+import { Image } from 'astro:assets';
+import type { MarcaRedes } from '../data/redes';
+
+interface Props {
+  marca: MarcaRedes;
+  nombre: string;
+  cuenta?: string | null;
+}
+const { marca, nombre, cuenta } = Astro.props;
+const usuario = cuenta?.replace('@', '');
+const Enlace = usuario ? 'a' : 'div';
+const enlace = usuario
+  ? { href: `https://www.instagram.com/${usuario}/`, target: '_blank', rel: 'noopener', 'aria-label': `Ver ${cuenta} en Instagram` }
+  : {};
+---
+
+<section class="presenta" aria-label={`${nombre}: diseño de redes sociales`} data-presenta>
+  <div class:list={['presenta__lamina', marca.logoAlto && 'presenta__lamina--alto']}>
+    <div class="presenta__info">
+      <h3 class="presenta__logo"><Image src={marca.logo} alt={nombre} widths={[500, 900, 1400]} sizes={marca.logoAlto ? '(max-width: 760px) 40vw, 14vw' : '(max-width: 760px) 70vw, 33vw'} /></h3>
+      <p class="presenta__texto" set:html={marca.texto} />
+    </div>
+
+    <Enlace class="collage" {...enlace}>
+      <span class="pieza pieza--izq"><span class="flota"><Image src={marca.posteos.izquierda} alt="" widths={[400, 700]} sizes="(max-width: 760px) 32vw, 15vw" /></span></span>
+      <span class="pieza pieza--abajo"><span class="flota"><Image src={marca.posteos.abajo} alt="" widths={[400, 700]} sizes="(max-width: 760px) 32vw, 15vw" /></span></span>
+      {/* El celular y el posteo de arriba flotan juntos: ese posteo siempre tapa una parte del celular */}
+      <span class="duo">
+        <span class="duo__flota">
+          <span class="pieza pieza--tel"><Image src={marca.telefono} alt={`Instagram de ${nombre}`} densities={[1]} /></span>
+          <span class="pieza pieza--arriba"><Image src={marca.posteos.arriba} alt="" widths={[400, 700]} sizes="(max-width: 760px) 32vw, 15vw" /></span>
+        </span>
+      </span>
+    </Enlace>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-presenta]').forEach((s) => {
+    new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) s.classList.add('activo');
+        else if (e.boundingClientRect.top > 0) s.classList.remove('activo'); // se rearma si quedó abajo
+      },
+      { threshold: 0.35 },
+    ).observe(s);
+  });
+</script>
+
+<style>
+  .presenta {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    overflow: hidden;
+    background: var(--crema);
+  }
+  /* Misma composición que la lámina de 1920 × 1080 */
+  .presenta__lamina {
+    container-type: inline-size;
+    position: relative;
+    width: min(100vw, calc(100svh * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
+  .presenta__info {
+    position: absolute;
+    top: 28.9%;
+    left: 9%;
+    width: 32.6%;
+  }
+  .presenta__logo {
+    margin: 0;
+  }
+  .presenta :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .presenta__texto {
+    margin: 3.3cqw 0 0;
+    font-size: max(1.25cqw, 0.95rem);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  /* Logo más alto que ancho: arranca más arriba, chico y centrado */
+  .presenta__lamina--alto .presenta__info { top: 25.2%; }
+  .presenta__lamina--alto .presenta__logo { width: 42%; margin-inline: auto; }
+  .presenta__lamina--alto .presenta__texto { margin-top: 2.3cqw; }
+
+  .collage {
+    position: absolute;
+    top: 10%;
+    left: 49.8%;
+    width: 41.15%;
+    aspect-ratio: 790 / 864;
+    color: inherit;
+  }
+  .duo,
+  .duo__flota {
+    position: absolute;
+    inset: 0;
+  }
+  .pieza {
+    position: absolute;
+    display: block;
+  }
+  .pieza :global(img) {
+    border-radius: 1.05cqw;
+    box-shadow: 0.35cqw 0.5cqw 1.1cqw rgb(20 18 16 / 0.32);
+  }
+  .pieza--izq { left: 0; top: 37.7%; width: 34.6%; }
+  .pieza--abajo { left: 66.2%; top: 61.3%; width: 33.8%; }
+  .pieza--tel { left: 27.7%; top: 0; width: 46.1%; }
+  .pieza--tel :global(img) { border-radius: 2cqw; }
+  .pieza--arriba { left: 60%; top: 7.9%; width: 35.7%; }
+
+  /* Entrada */
+  :global(.js) .presenta__logo,
+  :global(.js) .presenta__texto {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+  :global(.js) .duo { opacity: 0; translate: 0 22%; }
+  :global(.js) .pieza--arriba { scale: 1.22; rotate: 5deg; }
+  :global(.js) .pieza--izq { opacity: 0; translate: 85% 10%; rotate: 9deg; scale: 0.8; }
+  :global(.js) .pieza--abajo { opacity: 0; translate: -70% -25%; rotate: -9deg; scale: 0.8; }
+
+  :global(.js) .activo :is(.presenta__logo, .presenta__texto, .duo, .pieza) {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+    transition:
+      opacity 500ms ease-out var(--d, 0ms),
+      translate 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms),
+      rotate 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms),
+      scale 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms);
+  }
+  .presenta__texto { --d: 150ms; }
+  .duo { --d: 200ms; }
+  .pieza--tel { --d: 0ms; }
+  .pieza--arriba { --d: 550ms; }
+  .pieza--izq { --d: 750ms; }
+  .pieza--abajo { --d: 900ms; }
+
+  /* Después de entrar, flotan apenas */
+  .flota,
+  .duo__flota {
+    display: block;
+  }
+  .activo .flota,
+  .activo .duo__flota {
+    animation: flota 5.5s ease-in-out 2s infinite alternate;
+  }
+  .activo .pieza--abajo .flota {
+    animation-duration: 4.6s;
+    animation-delay: 2.4s;
+  }
+  .activo .duo__flota {
+    animation-name: flota-suave;
+    animation-duration: 6.5s;
+  }
+  @keyframes flota {
+    to { transform: translateY(-1.1cqw); }
+  }
+  @keyframes flota-suave {
+    to { transform: translateY(0.7cqw); }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .collage .pieza :global(img) { transition: transform 500ms var(--ease-out); }
+    .collage .pieza--izq:hover :global(img),
+    .collage .pieza--abajo:hover :global(img) { transform: scale(1.04); }
+  }
+
+  /* Celular: logo y texto arriba, collage abajo */
+  @media (max-width: 760px) {
+    .presenta { padding: 6.5rem var(--margen) var(--s5); }
+    .presenta__lamina {
+      display: grid;
+      gap: 2.5rem;
+      width: 100%;
+      aspect-ratio: auto;
+    }
+    .presenta__info,
+    .collage {
+      position: relative;
+      inset: auto;
+      width: 100%;
+    }
+    .presenta__logo { width: 78%; margin-inline: auto; }
+    .presenta__lamina--alto .presenta__info { top: auto; }
+    .presenta__texto,
+    .presenta__lamina--alto .presenta__texto { margin-top: 1.5rem; font-size: 1rem; }
+    .pieza :global(img) { border-radius: 2.4cqw; }
+    .pieza--tel :global(img) { border-radius: 4.6cqw; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .presenta :is(.presenta__logo, .presenta__texto, .duo, .pieza) {
+      opacity: 1;
+      translate: none;
+      rotate: none;
+      scale: none;
+      transition: none;
+    }
+    .activo .flota,
+    .activo .duo__flota { animation: none; }
+  }
+</style>

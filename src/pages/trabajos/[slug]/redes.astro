@@ -1,0 +1,30 @@
+---
+// Caso de Social Media de las marcas que además tienen página de branding (ver rutaRedes).
+import Base from '../../../layouts/Base.astro';
+import CasoRedes from '../../../components/CasoRedes.astro';
+import Siguiente from '../../../components/Siguiente.astro';
+import { rutaRedes } from '../../../data/redes';
+import { todosLosProyectos, deSeccion, type Proyecto } from '../../../lib/proyectos';
+
+export async function getStaticPaths() {
+  const lista = deSeccion(await todosLosProyectos(), 'rrss');
+  return lista
+    .map((p, i) => ({ params: { slug: p.id }, props: { p, siguiente: lista[(i + 1) % lista.length] } }))
+    .filter(({ props }) => rutaRedes(props.p));
+}
+
+interface Props {
+  p: Proyecto;
+  siguiente: Proyecto;
+}
+const { p, siguiente } = Astro.props;
+const { nombre, resumen } = p.data;
+---
+
+<Base titulo={`${nombre} · Social Media`} descripcion={resumen || `${nombre}: diseño de redes sociales por Camila Lomele.`}>
+  <article class="caso-redes">
+    <h1 class="oculto">{nombre}: Social Media</h1>
+    <CasoRedes p={p} />
+    <Siguiente proyecto={siguiente} ruta={rutaRedes(siguiente)} />
+  </article>
+</Base>
