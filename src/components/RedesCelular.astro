@@ -26,13 +26,13 @@ const despues = juntar(marca.carruseles);
 
     <div class="tira" data-tira>
       {antes.map((g) => (
-        <div class="carru" aria-hidden="true">
+        <div class="carru" style={`--n:${g.length}`} aria-hidden="true">
           {g.map((s) => <Image class="slide" src={s} alt="" widths={[360, 640, 960]} sizes="(max-width: 760px) 62vw, 34vh" loading="lazy" draggable="false" />)}
         </div>
       ))}
       {
         marca.carruseles.map((slides, c) => (
-          <div class="carru" data-carru>
+          <div class="carru" style={`--n:${slides.length}`} data-carru>
             {slides.map((s, i) => (
               <Image
                 class="slide"
@@ -49,7 +49,7 @@ const despues = juntar(marca.carruseles);
         ))
       }
       {despues.map((g) => (
-        <div class="carru" aria-hidden="true" data-despues>
+        <div class="carru" style={`--n:${g.length}`} aria-hidden="true" data-despues>
           {g.map((s) => <Image class="slide" src={s} alt="" widths={[360, 640, 960]} sizes="(max-width: 760px) 62vw, 34vh" loading="lazy" draggable="false" />)}
         </div>
       ))}
@@ -198,16 +198,22 @@ const despues = juntar(marca.carruseles);
     top: 52%;
     left: 50%;
     display: flex;
+    width: max-content;
     gap: calc(var(--u) * 18);
     will-change: transform;
     transform: translate3d(calc(var(--w) / -2), -50%, 0);
   }
+  /* Anchos explícitos: si se dejan al contenido, Safari achica las cajas y aplasta los slides */
   .carru {
     display: flex;
+    flex: none;
+    width: calc(var(--w) * var(--n));
   }
   .tira :global(.slide) {
     flex: none;
     width: var(--w);
+    min-width: var(--w);
+    max-width: none;
     height: calc(var(--w) * 1.25);
     object-fit: cover;
     user-select: none;
