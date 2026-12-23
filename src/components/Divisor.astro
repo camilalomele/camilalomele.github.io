@@ -19,6 +19,10 @@ const completo = numero ? `${numero} ${titulo}` : titulo;
 const piezas = [...completo].map((c, i) => ({ c, i, esI: c === 'i' }));
 const ultima = piezas.length - 1;
 
+// Título largo: un poco más chico para que entre entre las estrellas; en el celular va en dos renglones
+const largo = titulo.length > 14;
+const corte = completo.indexOf(' ');
+
 // Onda de fondo (viewBox 0 0 1200 300). Las estrellas van sobre dos de sus puntos.
 const onda = 'M0 210 C40 210 60 110 100 110 C260 110 360 250 600 250 C840 250 940 160 1100 160 C1150 160 1170 200 1200 200';
 const estrellas = [
@@ -35,12 +39,12 @@ const estrellas = [
     {estrellas.map((e) => <Destello class="fondo__estrella" style={`left:${e.x}%; top:${e.y}%; --k:${e.k}`} />)}
   </div>
 
-  <h2 id={`titulo-${id}`} class="titulo" aria-label={completo}>
+  <h2 id={`titulo-${id}`} class:list={['titulo', largo && 'titulo--largo']} aria-label={completo}>
     <span class="linea" aria-hidden="true">
       {
         piezas.map((p) =>
           p.c === ' ' ? (
-            <span class="espacio"> </span>
+            <span class:list={['espacio', largo && p.i === corte && 'espacio--corte']}> </span>
           ) : p.esI ? (
             <span class="letra letra--i" style={`--n:${p.i}`}>
               ı<span class="punto" style={`--n:${ultima}`}>i</span>
@@ -120,6 +124,10 @@ const estrellas = [
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
+  .titulo--largo {
+    font-size: clamp(3.6rem, 10.4vw, 13rem);
+    text-align: center;
+  }
   .linea {
     display: block;
   }
@@ -198,6 +206,10 @@ const estrellas = [
     }
     .fondo :global(.fondo__estrella) {
       width: 1.5rem;
+    }
+    .espacio--corte {
+      display: block;
+      height: 0;
     }
   }
 
