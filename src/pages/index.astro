@@ -9,7 +9,7 @@ import Contenidos from '../components/Contenidos.astro';
 import Videos from '../components/Videos.astro';
 import Resenas from '../components/Resenas.astro';
 import GrillaMarcas from '../components/GrillaMarcas.astro';
-import LaminasRrss from '../components/LaminasRrss.astro';
+import CuentasRrss from '../components/CuentasRrss.astro';
 import { todosLosProyectos, deSeccion, SECCIONES } from '../lib/proyectos';
 
 const todos = await todosLosProyectos();
@@ -40,7 +40,7 @@ const grupos = [
 
   <!-- 02 Social Media -->
   <Divisor id="rrss" numero="02" titulo="Social Media" />
-  <LaminasRrss proyectos={rrss} />
+  <CuentasRrss proyectos={rrss} />
 
   <!-- 03 Edición de videos -->
   <Divisor id="video" numero="03" titulo="Videos" />

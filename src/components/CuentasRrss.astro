@@ -1,0 +1,644 @@
+---
+// Social Media en la home: las cuentas, un celular por cada una con su perfil de Instagram.
+// Compu: carrusel giratorio. El celular del medio va grande y los de los costados, chicos; el cuarto
+// espera atrás. Al pasar el cursor por el del medio salen piezas de su feed, y al sacarlo se guardan.
+// Celular: una cuenta por pantalla; se pasa deslizando, con las flechas o tocando las fotos de perfil.
+import { Image } from 'astro:assets';
+import Flecha from './Flecha.astro';
+import { redes, rutaRedes } from '../data/redes';
+import { url } from '../lib/url';
+import type { Proyecto } from '../lib/proyectos';
+
+interface Props {
+  proyectos: Proyecto[];
+}
+const cuentas = Astro.props.proyectos
+  .filter((p) => redes[p.id])
+  .map((p) => {
+    const marca = redes[p.id];
+    return {
+      nombre: p.data.nombre,
+      rubro: p.data.rubro,
+      href: url(`trabajos/${p.id}/${rutaRedes(p)}`),
+      marca,
+      feed: marca.feed.flatMap((n, fila) => marca.carruseles[n - 1].slice(0, 3).map((img, col) => ({ img, fila, col }))),
+    };
+  });
+---
+
+<section class="cuentas" aria-label="Cuentas de Social Media" data-cuentas>
+  <ul class="fila" data-fila>
+    {cuentas.map((c, i) => (
+      <li class="cuenta" style={`--i:${i}`} data-cuenta>
+        <button class="cel" type="button" aria-expanded="false" aria-label={`Ver piezas de ${c.nombre}`} data-cel>
+          <span class="cel__sube"><Image src={c.marca.perfil} alt={`Perfil de Instagram de ${c.nombre}`} densities={[1]} draggable="false" /></span>
+        </button>
+        <a class="feed" href={c.href} tabindex="-1" aria-hidden="true" draggable="false">
+          {c.feed.map((t) => (
+            <span class:list={['pieza', t.col === 2 && 'pieza--tercera']} style={`--f:${t.fila}; --c:${t.col}`}>
+              <Image src={t.img} alt="" widths={[260, 420]} sizes="(max-width: 760px) 24vw, 12vw" draggable="false" />
+            </span>
+          ))}
+        </a>
+        <div class="datos">
+          <h3 class="datos__marca">{c.nombre}</h3>
+          <p class="datos__rubro">{c.rubro}</p>
+        </div>
+        <a class="ver" href={c.href} data-ver>Mirá el trabajo completo <Flecha /></a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="flechas">
+    <button class="flechita" type="button" data-paso="-1" aria-label="Cuenta anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+    <div class="perfiles">
+      {cuentas.map((c, i) => (
+        <button class="perfil" type="button" data-perfil={i} aria-label={`Ver ${c.nombre}`}>
+          <Image src={c.marca.circulo} alt="" width={144} densities={[1]} />
+        </button>
+      ))}
+    </div>
+    <button class="flechita" type="button" data-paso="1" aria-label="Cuenta siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </button>
+  </div>
+  <p class="ayuda">Pasá el cursor por el celular para ver su feed</p>
+</section>
+
+<script>
+  const seccion = document.querySelector<HTMLElement>('[data-cuentas]');
+  const fila = seccion?.querySelector<HTMLElement>('[data-fila]');
+  if (seccion && fila) {
+    const CHICO = 0.7; // tamaño de los celulares de los costados respecto del del medio
+    const cuentas = [...fila.querySelectorAll<HTMLElement>('[data-cuenta]')];
+    const celulares = cuentas.map((c) => c.querySelector<HTMLElement>('[data-cel]')!);
+    const links = cuentas.map((c) => c.querySelector<HTMLAnchorElement>('[data-ver]')!);
+    const perfiles = [...seccion.querySelectorAll<HTMLElement>('[data-perfil]')];
+    const n = cuentas.length;
+    const angosto = matchMedia('(max-width: 760px)');
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+    let pos = 0; // giro actual
+    let destino = 0; // suma o resta sin límite
+    let abre = 0; // 0 cerrado, 1 con el feed afuera
+    let abierto = false;
+    let actual = 0;
+    let cel = 1, feed = 1, alto = 1, aire = 0; // medidas
+    let raf = 0, antes = 0;
+
+    const vuelta = (k: number) => ((k % n) + n) % n;
+    const lugar = (i: number) => {
+      const o = vuelta(i - pos);
+      return o > n / 2 ? o - n : o;
+    };
+
+    // Compu: los celulares van sobre una rueda. Adelante (0) grande, costados (±1) chicos, atrás (2) escondido
+    const dibujar = () => {
+      if (angosto.matches) return;
+      const corre = (abre * (aire + feed)) / 2; // el del medio se corre para que él y su feed queden centrados
+      const radio = cel / 2 + cel * 0.2 + (cel * CHICO) / 2;
+      cuentas.forEach((c, i) => {
+        const o = lugar(i);
+        const angulo = (Math.max(-2, Math.min(2, o)) * Math.PI) / 2;
+        const frente = Math.cos(angulo); // 1 adelante, 0 costado, -1 atrás
+        const lado = Math.sin(angulo);
+        const escala = frente >= 0 ? CHICO + (1 - CHICO) * frente : CHICO + 0.2 * frente;
+        const x = lado * (radio + corre - abre * cel * 0.06) - Math.max(0, frente) * corre;
+        c.style.transform = `translate3d(${x}px, 0, 0)`;
+        c.style.zIndex = String(Math.round(frente * 10) + 11);
+        c.style.setProperty('--s', String(escala));
+        c.style.setProperty('--ver', String(Math.max(0, Math.min(1, (frente + 0.75) * 2))));
+        c.style.setProperty('--nombre', String(Math.max(0, frente >= 0 ? 0.55 + 0.45 * frente : 0.55 + frente * 1.6)));
+        c.style.visibility = frente < -0.74 ? 'hidden' : '';
+      });
+    };
+
+    const cuadro = (t: number) => {
+      const dt = Math.min(50, t - antes);
+      antes = t;
+      const meta = abierto ? 1 : 0;
+      if (quieto.matches || (Math.abs(destino - pos) < 0.001 && Math.abs(meta - abre) < 0.001)) {
+        pos = destino;
+        abre = meta;
+        raf = 0;
+        dibujar();
+        return;
+      }
+      pos += (destino - pos) * (1 - Math.exp(-dt / 110));
+      abre += (meta - abre) * (1 - Math.exp(-dt / 75));
+      dibujar();
+      raf = requestAnimationFrame(cuadro);
+    };
+    const mover = () => {
+      if (raf || angosto.matches) return;
+      antes = performance.now();
+      raf = requestAnimationFrame(cuadro);
+    };
+
+    // Estado: cuál está al frente y si tiene el feed afuera
+    const marcar = () => {
+      cuentas.forEach((c, k) => {
+        const frente = k === actual;
+        const si = frente && abierto;
+        c.classList.toggle('frente', frente);
+        c.classList.toggle('abierta', si);
+        celulares[k].setAttribute('aria-expanded', String(si));
+        links[k].tabIndex = si ? 0 : -1;
+        perfiles[k].classList.toggle('si', frente);
+      });
+      seccion.classList.toggle('hay-abierta', abierto);
+    };
+    const abrir = (si: boolean) => {
+      if (si === abierto) return;
+      abierto = si;
+      marcar();
+      mover();
+    };
+    const girar = (pasos: number) => {
+      destino = Math.round(destino) + pasos;
+      actual = vuelta(destino);
+      abierto = false;
+      marcar();
+      mover();
+    };
+    const ir = (i: number) => {
+      const k = vuelta(i);
+      if (angosto.matches) {
+        fila.scrollTo({ left: k * fila.clientWidth, behavior: quieto.matches ? 'auto' : 'smooth' });
+        return;
+      }
+      const d = vuelta(k - actual);
+      if (d) girar(d > n / 2 ? d - n : d);
+    };
+    const paso = (d: number) => (angosto.matches ? ir(actual + d) : girar(d));
+
+    seccion.querySelectorAll<HTMLButtonElement>('[data-paso]').forEach((b) =>
+      b.addEventListener('click', () => paso(Number(b.dataset.paso))),
+    );
+    perfiles.forEach((p, i) => p.addEventListener('click', () => ir(i)));
+    seccion.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); paso(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); paso(-1); }
+      if (e.key === 'Escape' && !angosto.matches) abrir(false);
+    });
+
+    // Cursor: se compara con el lugar final del celular y su feed, no con lo que se está moviendo,
+    // así nunca queda trabado ni parpadea. Afuera de esa zona, todo vuelve a su lugar.
+    let espera = 0;
+    let pedido: boolean | null = null;
+    const pedir = (si: boolean, demora: number) => {
+      if (si === abierto) { clearTimeout(espera); pedido = null; return; }
+      if (pedido === si) return;
+      clearTimeout(espera);
+      pedido = si;
+      espera = window.setTimeout(() => { pedido = null; abrir(si); }, demora);
+    };
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || angosto.matches || !seccion.classList.contains('activo')) return;
+      if (!abierto && Math.abs(destino - pos) > 0.15) return; // todavía está girando
+      const r = fila.getBoundingClientRect();
+      const x = e.clientX - (r.left + r.width / 2);
+      const y = e.clientY - r.top;
+      const mitad = abierto ? (cel + aire + feed) / 2 + 6 : cel / 2;
+      const abajo = abierto ? r.height : alto;
+      const encima = Math.abs(x) <= mitad && y >= (abierto ? -6 : 0) && y <= abajo;
+      pedir(encima, encima ? 60 : 90);
+    });
+    document.documentElement.addEventListener('pointerleave', () => { if (!angosto.matches) pedir(false, 90); });
+    addEventListener('scroll', () => {
+      // Al bajar con la ruedita el cursor queda quieto: si el celular ya no está debajo, se guarda
+      if (abierto && !angosto.matches && !fila.matches(':hover')) pedir(false, 90);
+    }, { passive: true });
+
+    // Deslizar con el dedo o arrastrar
+    let x0: number | null = null, y0 = 0, arrastro = false;
+    fila.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; arrastro = false; });
+    addEventListener('pointerup', (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      if (!angosto.matches && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - y0)) { arrastro = true; girar(dx < 0 ? 1 : -1); }
+      x0 = null;
+    });
+    addEventListener('pointercancel', () => (x0 = null));
+    fila.addEventListener('dragstart', (e) => e.preventDefault());
+    fila.addEventListener('click', (e) => { if (arrastro) { e.preventDefault(); e.stopPropagation(); arrastro = false; } }, true);
+
+    celulares.forEach((c, i) =>
+      c.addEventListener('click', () => {
+        if (i !== actual) ir(i);
+        else if (abierto) links[i].click();
+        else abrir(true);
+      }),
+    );
+    // En pantallas táctiles, tocar afuera guarda el feed
+    addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' && !angosto.matches && !(e.target as Element).closest('.abierta')) abrir(false);
+    });
+
+    // Celular: la cuenta que quedó en pantalla es la abierta
+    const segunScroll = () => {
+      actual = Math.max(0, Math.min(n - 1, Math.round(fila.scrollLeft / fila.clientWidth)));
+      abierto = true;
+      marcar();
+    };
+    fila.addEventListener('scroll', () => {
+      if (angosto.matches && seccion.classList.contains('activo')) segunScroll();
+    }, { passive: true });
+
+    const medir = () => {
+      cel = celulares[0].offsetWidth;
+      alto = celulares[0].offsetHeight;
+      feed = cuentas[0].querySelector<HTMLElement>('.feed')!.offsetWidth;
+      aire = cel * 0.06;
+      dibujar();
+    };
+    const cambio = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (angosto.matches) cuentas.forEach((c) => c.removeAttribute('style'));
+      pos = destino = actual;
+      abre = 0;
+      abierto = false;
+      marcar();
+      medir();
+      if (angosto.matches) {
+        fila.scrollLeft = actual * fila.clientWidth;
+        if (seccion.classList.contains('activo')) segunScroll();
+      }
+    };
+    angosto.addEventListener('change', cambio);
+    marcar();
+    new ResizeObserver(medir).observe(fila);
+
+    const cerca = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      fila.querySelectorAll('img').forEach((im) => (im.loading = 'eager'));
+      cerca.disconnect();
+    }, { rootMargin: '100% 0px' });
+    cerca.observe(seccion);
+
+    let turno = 0;
+    new IntersectionObserver(([e]) => {
+      clearTimeout(turno);
+      if (e.isIntersecting) {
+        seccion.classList.add('activo');
+        if (angosto.matches) turno = window.setTimeout(segunScroll, 350);
+      } else if (e.boundingClientRect.top > 0) {
+        seccion.classList.remove('activo'); // se rearma si quedó abajo
+        abierto = false;
+        marcar();
+        mover();
+      } else if (!angosto.matches) abrir(false);
+    }, { threshold: 0.3 }).observe(fila);
+  }
+</script>
+
+<style>
+  .cuentas {
+    --ancho: min(100vw - 2 * var(--margen), 108rem);
+    --h: min(66svh, var(--ancho) / 2.2, 50rem); /* alto del celular del medio */
+    --w: calc(var(--h) * 0.4844);
+    --aire: calc(var(--h) * 0.018); /* entre piezas */
+    --ph: calc((var(--h) - 2 * var(--aire)) / 3);
+    --pw: calc(var(--ph) * 0.8);
+    --suave: cubic-bezier(0.22, 1, 0.36, 1);
+    display: grid;
+    align-content: center;
+    min-height: min(100svh, 70rem);
+    padding-block: 5.5rem 1.5rem;
+    overflow: hidden;
+    background: var(--crema);
+  }
+  .perfiles {
+    display: flex;
+    gap: 0.6rem;
+  }
+  .perfil {
+    width: 3rem;
+    height: 3rem;
+    padding: 2px;
+    border: 2px solid rgb(20 18 16 / 0.15);
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    transition: border-color 250ms ease-out;
+  }
+  .perfil.si {
+    border-color: var(--tinta);
+  }
+  .perfil :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    opacity: 0.6;
+    transition: opacity 250ms ease-out;
+  }
+  .perfil.si :global(img) {
+    opacity: 1;
+  }
+  .fila {
+    position: relative;
+    width: var(--ancho);
+    height: calc(var(--h) + 5.2rem);
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+  .cuenta {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 0;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .cel {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: calc(var(--w) / -2);
+    width: var(--w);
+    height: var(--h);
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--w) * 0.147);
+    background: none;
+    cursor: pointer;
+    transform: scale(var(--s, 1));
+    transform-origin: 50% 100%;
+    opacity: var(--ver, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cel__sube {
+    display: block;
+    border-radius: inherit;
+    box-shadow: 0 calc(var(--w) * 0.06) calc(var(--w) * 0.13) calc(var(--w) * -0.03) rgb(20 18 16 / 0.42);
+  }
+  .cel :global(img) {
+    display: block;
+    width: var(--w);
+    max-width: none;
+    height: var(--h);
+  }
+
+  /* Piezas del feed: guardadas atrás del celular, salen hacia la derecha */
+  .feed {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: calc(var(--w) * 0.56);
+    width: calc(var(--pw) * 3 + var(--aire) * 2);
+    height: var(--h);
+    pointer-events: none;
+  }
+  .abierta .feed {
+    pointer-events: auto;
+  }
+  .pieza {
+    position: absolute;
+    top: calc((var(--ph) + var(--aire)) * var(--f));
+    left: calc((var(--pw) + var(--aire)) * var(--c));
+    width: var(--pw);
+    height: var(--ph);
+    opacity: 0;
+    transform: translate3d(calc((var(--pw) + var(--aire)) * (var(--c) + 1) * -1), 0, 0) rotate(calc((var(--f) - 1) * 6deg)) scale(0.8);
+    transition:
+      transform 220ms ease-in,
+      opacity 140ms ease-in 60ms;
+  }
+  .abierta .pieza {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 420ms var(--suave) calc(var(--c) * 35ms + var(--f) * 18ms),
+      opacity 120ms ease-out calc(var(--c) * 35ms + var(--f) * 18ms);
+  }
+  .pieza :global(img) {
+    display: block;
+    width: var(--pw);
+    max-width: none;
+    height: var(--ph);
+    object-fit: cover;
+    border-radius: calc(var(--h) * 0.008);
+    box-shadow: 0 4px 14px -4px rgb(20 18 16 / 0.28);
+    transition: transform 350ms var(--suave);
+  }
+
+  .datos {
+    position: absolute;
+    top: calc(var(--h) + 1.1rem);
+    left: calc(var(--w) / -2);
+    width: var(--w);
+    text-align: center;
+  }
+  .datos__marca {
+    font-size: clamp(1.25rem, 1.7vw, 1.8rem);
+    line-height: 1;
+    text-wrap: balance;
+  }
+  .datos__rubro {
+    margin-top: 0.35rem;
+    font-size: 0.88rem;
+    color: var(--tinta-suave);
+  }
+  .datos > * {
+    opacity: var(--nombre, 1);
+  }
+  .ver {
+    position: absolute;
+    top: calc(var(--h) + 1.1rem);
+    left: calc(var(--w) * 0.56);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: calc(var(--pw) * 3 + var(--aire) * 2);
+    padding: 0.8rem 1rem;
+    border-radius: 99px;
+    background: var(--negro);
+    color: var(--crema);
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 0.8rem;
+    transition: opacity 200ms ease-out, visibility 0s 200ms;
+  }
+  .ver :global(svg) {
+    flex: none;
+    width: 1rem;
+    transition: translate 250ms var(--suave);
+  }
+  .abierta .ver {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 180ms ease-out 140ms, translate 320ms var(--suave) 140ms;
+  }
+
+  .flechas {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    margin-top: 0.4rem;
+  }
+  .flechita {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid rgb(20 18 16 / 0.3);
+    border-radius: 50%;
+    background: none;
+    color: var(--tinta);
+    cursor: pointer;
+    transition: background-color 200ms ease-out;
+  }
+  .flechita svg {
+    width: 1.2rem;
+  }
+  .ayuda {
+    display: none;
+    margin: 0.7rem 0 0;
+    font-size: 0.88rem;
+    text-align: center;
+    color: var(--tinta-suave);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ayuda {
+      display: block;
+    }
+    .cuenta:not(.frente) .cel:hover {
+      filter: brightness(1.05);
+    }
+    .flechita:hover {
+      background: rgb(20 18 16 / 0.07);
+    }
+    .ver:hover :global(svg) {
+      translate: 4px 0;
+    }
+    .pieza:hover {
+      z-index: 1;
+    }
+    .pieza:hover :global(img) {
+      transform: scale(1.06);
+    }
+  }
+
+  /* Entrada: los celulares suben uno por uno */
+  :global(.js) .cel__sube,
+  :global(.js) .datos {
+    opacity: 0;
+    translate: 0 5rem;
+  }
+  :global(.js) .activo .cel__sube,
+  :global(.js) .activo .datos {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      translate 700ms var(--suave) calc(var(--i) * 70ms),
+      opacity 300ms ease-out calc(var(--i) * 70ms);
+  }
+  /* Celular: una cuenta por pantalla, con dos columnas de piezas */
+  @media (max-width: 760px) {
+    .cuentas {
+      --w: min(42vw, 31svh);
+      --h: calc(var(--w) / 0.4844);
+      --todo: calc(var(--w) * 1.05 + var(--pw) * 2 + var(--aire));
+      min-height: 0;
+      padding-block: 6rem 3.5rem;
+    }
+    .perfiles {
+      gap: 0.5rem;
+    }
+    .perfil {
+      width: 2.7rem;
+      height: 2.7rem;
+    }
+    .flechas {
+      gap: 0.6rem;
+      margin-top: 1.2rem;
+    }
+    .ayuda {
+      display: none;
+    }
+    .fila {
+      display: flex;
+      width: 100vw;
+      height: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .fila::-webkit-scrollbar {
+      display: none;
+    }
+    .cuenta {
+      position: relative;
+      left: auto;
+      flex: none;
+      width: 100vw;
+      height: calc(var(--h) + 9.6rem);
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      transform: none;
+    }
+    .cel {
+      left: calc((100vw - var(--todo)) / 2);
+      transform: none;
+    }
+    .feed {
+      left: calc((100vw - var(--todo)) / 2 + var(--w) * 1.05);
+      width: calc(var(--pw) * 2 + var(--aire));
+    }
+    .pieza--tercera {
+      display: none;
+    }
+    .datos {
+      top: calc(var(--h) + 1.6rem);
+      left: 0;
+      width: 100vw;
+    }
+    .datos__marca {
+      font-size: 1.7rem;
+    }
+    .ver {
+      top: calc(var(--h) + 5.9rem);
+      left: 50%;
+      width: max-content;
+      padding-inline: 1.5rem;
+      transform: translateX(-50%);
+    }
+    :global(.js) .activo .cel__sube,
+    :global(.js) .activo .datos {
+      transition-delay: 0ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pieza,
+    .abierta .pieza,
+    .ver,
+    .abierta .ver,
+    :global(.js) .cel__sube,
+    :global(.js) .datos,
+    :global(.js) .activo .cel__sube,
+    :global(.js) .activo .datos {
+      translate: 0 0;
+      transition: none;
+    }
+    :global(.js) .cel__sube,
+    :global(.js) .datos {
+      opacity: 1;
+    }
+  }
+</style>

@@ -26,6 +26,8 @@ interface Textos {
   texto: string;
   /** Línea debajo del usuario: ubicación o canción */
   lugar: string;
+  /** Los tres carruseles que se despliegan en la home (una fila cada uno, con sus tres primeros slides) */
+  feed: [number, number, number];
   posteos: { izquierda: string; arriba: string; abajo: string };
   /** Logo más alto que ancho: va más chico y centrado sobre el texto */
   logoAlto?: boolean;
@@ -49,7 +51,11 @@ const marca = (id: string, textos: Textos) => ({
   id,
   logo: imagen(id, 'logo.png'),
   avatar: imagen(id, 'avatar.jpg'),
+  /** Círculo de la home: el logo si hay circulo.png; si no, la foto de perfil */
+  circulo: archivos[`../assets/redes/${id}/circulo.png`]?.default ?? imagen(id, 'avatar.jpg'),
   telefono: imagen(id, 'telefono.png'),
+  /** Celular entero con el perfil de Instagram */
+  perfil: imagen(id, 'perfil.png'),
   posteos: {
     izquierda: imagen(id, textos.posteos.izquierda),
     arriba: imagen(id, textos.posteos.arriba),
@@ -70,6 +76,7 @@ export const redes: Record<string, MarcaRedes> = {
     compartidos: 1,
     historia: true,
     pie: '♫ Oliver Max · Orange Skies',
+    feed: [3, 1, 2],
     posteos: { izquierda: 'posteo-expertas.jpg', arriba: 'posteo-comidas.jpg', abajo: 'posteo-reservar.jpg' },
   }),
   giaga: marca('giaga', {
@@ -84,6 +91,7 @@ export const redes: Record<string, MarcaRedes> = {
     compartidos: 1,
     enviados: 2,
     pie: 'Ciudad Autónoma de Buenos Aires',
+    feed: [1, 2, 5],
     posteos: { izquierda: 'posteo-ventajas.jpg', arriba: 'posteo-celular.jpg', abajo: 'posteo-valor.jpg' },
   }),
   'grabados-tradicion-criolla': marca('grabados-tradicion-criolla', {
@@ -97,6 +105,7 @@ export const redes: Record<string, MarcaRedes> = {
     enviados: 1,
     seguir: true,
     pie: 'Buenos Aires, Argentina',
+    feed: [1, 3, 2],
     posteos: { izquierda: 'posteo-unicenter.jpg', arriba: 'posteo-matera.jpg', abajo: 'posteo-cuchillo.jpg' },
   }),
   codice: marca('codice', {
@@ -107,6 +116,7 @@ export const redes: Record<string, MarcaRedes> = {
     bateria: 76,
     meGusta: 3,
     seguir: true,
+    feed: [1, 2, 3],
     posteos: { izquierda: 'posteo-terminar.jpg', arriba: 'posteo-garantia.jpg', abajo: 'posteo-temporarios.jpg' },
   }),
 };

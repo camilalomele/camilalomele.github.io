@@ -1,7 +1,7 @@
 ---
 nombre: "Grabados Tradición Criolla"
 cuenta: "@grabadostradicioncriolla"
-rubro: "Regionales"
+rubro: Mates
 anio: null
 tipos: ["rrss"]
 destacado: null
